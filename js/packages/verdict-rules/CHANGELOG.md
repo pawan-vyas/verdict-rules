@@ -9,6 +9,8 @@ Tagged `js-vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-02
+
 - **Less work per evaluation, with the public API and every result
   unchanged.** `SequentialEvaluator` and `ShortCircuitEvaluator` share one
   sequential loop that builds each result once, inside one async function:

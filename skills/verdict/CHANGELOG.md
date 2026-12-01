@@ -6,6 +6,11 @@ Release history for the verdict AI-agent skill. Format follows
 This versions **the guidance**, not any language's API, so it moves on its own
 cadence — see `docs/maintenance/releases/verdict-agent-skill.md`. Tagged `skill-vX.Y.Z`.
 
+## [0.8.2] - 2026-12-02
+
+- **The registry-version example names the current release, 0.4.1.** The 0.4.1 packages evaluate with fewer
+  allocations and async layers; the public API, every result and the guidance are unchanged.
+
 ## [0.8.1] - 2026-10-17
 
 - **The repository map says where an extending page's language code lives.**

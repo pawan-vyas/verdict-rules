@@ -10,6 +10,8 @@ Tagged `python-vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-02
+
 ### Changed
 
 - **Less work per evaluation, with the public API and every result
