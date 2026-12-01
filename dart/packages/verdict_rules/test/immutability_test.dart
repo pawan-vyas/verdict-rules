@@ -91,6 +91,44 @@ void main() {
       );
     });
 
+    test('the error names every offending index, the field and the reason', () {
+      // An invalid index before a valid one, a negative one, one equal to
+      // the count and one past it: the error carries exactly the invalid
+      // ones, so whoever hits it does not have to find them again.
+      final children = [
+        RuleResult(ruleName: 'a', passed: false),
+        RuleResult(ruleName: 'b', passed: false),
+      ];
+
+      expect(
+        () => RuleResult(
+          ruleName: 'parent',
+          passed: false,
+          subResults: children,
+          decidedByIndices: [3, -1, 0, 1, 2],
+        ),
+        throwsA(isA<ArgumentError>()
+            .having((e) => e.invalidValue, 'invalidValue', [3, -1, 2])
+            .having((e) => e.name, 'name', 'decidedByIndices')
+            .having((e) => e.message, 'message',
+                "out of range for 2 subResults on rule 'parent'")),
+      );
+    });
+
+    test('an out-of-range index is rejected even before a valid one', () {
+      final child = RuleResult(ruleName: 'child', passed: false);
+
+      expect(
+        () => RuleResult(
+          ruleName: 'parent',
+          passed: false,
+          subResults: [child],
+          decidedByIndices: [1, 0],
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('decidedBy cannot disagree with subResults', () {
       // decidedBy is derived, so there is no second stored list that could
       // drift out of step with the children it names.

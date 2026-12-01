@@ -176,50 +176,77 @@ class SequentialEvaluator<TContext> {
     String name,
     List<Rule<TContext>> rules,
     TContext context,
-  ) async {
-    // Checked before the loop, not derived from a post-loop fallback
-    // indexing the last evaluated result -- an empty list has no last
-    // element, so this must be an independent branch, not a special case
-    // of the one below.
-    if (rules.isEmpty) {
-      return RuleResult(ruleName: name, passed: _vacuousResult);
-    }
-
-    final soFar = <RuleResult>[];
-    for (final rule in rules) {
-      final latest = await rule.evaluate(context);
-      soFar.add(latest);
-      final early = _decider(latest, soFar, rules.length);
-      if (early != null) {
-        // Generic default, correct for a custom decider with no simpler
-        // shortcut available: decided with items still unevaluated -> just
-        // the one that flipped it; decided only once everything was seen
-        // -> all of them. Provably wrong for ShortCircuitEvaluator
-        // specifically, which overrides this below using the one extra
-        // fact (stopOn) a fully generic decider has no access to.
-        final decidedByIndices = soFar.length == rules.length
-            ? <int>[for (var i = 0; i < soFar.length; i++) i]
-            : <int>[soFar.length - 1];
-        return RuleResult(
-          ruleName: name,
-          passed: early,
-          subResults: List.unmodifiable(soFar),
-          decidedByIndices: decidedByIndices,
-        );
-      }
-    }
-    final decided = _decider(soFar.last, soFar, rules.length);
-    return RuleResult(
-      ruleName: name,
-      passed: decided ?? _vacuousResult,
-      subResults: List.unmodifiable(soFar),
-      decidedByIndices: [for (var i = 0; i < soFar.length; i++) i],
-    );
-  }
+  ) =>
+      _evaluateSteps(
+          _decider, _vacuousResult, _genericResult, name, rules, context);
 
   @override
   String toString() => 'SequentialEvaluator<$TContext>';
 }
+
+/// Builds a composite's result from what its sequential loop produced: its
+/// name, the sub-results in order, the verdict, and how many sub-rules there
+/// were.
+typedef _ResultBuilder = RuleResult Function(
+  String name,
+  List<RuleResult> soFar,
+  bool passed,
+  int total,
+);
+
+/// The one sequential loop behind [SequentialEvaluator] and
+/// [ShortCircuitEvaluator]: evaluates [rules] in order until [decider]
+/// decides or the list is exhausted, then hands what ran to [build], so each
+/// evaluator builds its result once, inside this one async function.
+Future<RuleResult> _evaluateSteps<TContext>(
+  StepDecider decider,
+  bool vacuousResult,
+  _ResultBuilder build,
+  String name,
+  List<Rule<TContext>> rules,
+  TContext context,
+) async {
+  // Checked before the loop, not derived from a post-loop fallback
+  // indexing the last evaluated result -- an empty list has no last
+  // element, so this must be an independent branch, not a special case
+  // of the one below.
+  if (rules.isEmpty) {
+    return build(name, const [], vacuousResult, 0);
+  }
+
+  final soFar = <RuleResult>[];
+  for (final rule in rules) {
+    final latest = await rule.evaluate(context);
+    soFar.add(latest);
+    final early = decider(latest, soFar, rules.length);
+    if (early != null) {
+      return build(name, soFar, early, rules.length);
+    }
+  }
+  final decided = decider(soFar.last, soFar, rules.length);
+  return build(name, soFar, decided ?? vacuousResult, rules.length);
+}
+
+/// [SequentialEvaluator]'s result. Generic default, correct for a custom
+/// decider with no simpler shortcut available: decided with items still
+/// unevaluated -> just the one that flipped it; decided only once everything
+/// was seen (or there was nothing to see) -> all of them. Provably wrong for
+/// [ShortCircuitEvaluator] specifically, which builds its own result using
+/// the one extra fact (stopOn) a fully generic decider has no access to.
+RuleResult _genericResult(
+  String name,
+  List<RuleResult> soFar,
+  bool passed,
+  int total,
+) =>
+    RuleResult(
+      ruleName: name,
+      passed: passed,
+      subResults: soFar,
+      decidedByIndices: soFar.length < total
+          ? <int>[soFar.length - 1]
+          : <int>[for (var i = 0; i < soFar.length; i++) i],
+    );
 
 /// Stops at the first sub-rule whose own [RuleResult.passed] equals
 /// [stopOn] -- the shape [AndRule]/[OrRule] both are.
@@ -231,7 +258,8 @@ class SequentialEvaluator<TContext> {
 /// instead).
 class ShortCircuitEvaluator<TContext> {
   final bool _stopOn;
-  final SequentialEvaluator<TContext> _inner;
+  final StepDecider _decider;
+  final _ResultBuilder _build;
 
   /// [stopOn] is the [RuleResult.passed] value that ends evaluation early.
   /// The empty-list result (`!stopOn`) is not a second, independently-set
@@ -239,13 +267,26 @@ class ShortCircuitEvaluator<TContext> {
   /// so stating it twice could only ever agree or silently contradict it.
   ShortCircuitEvaluator({required bool stopOn})
       : _stopOn = stopOn,
-        _inner = SequentialEvaluator<TContext>(
-          decider: (latest, soFar, total) {
-            if (latest.passed == stopOn) return stopOn;
-            return soFar.length == total ? !stopOn : null;
-          },
-          vacuousResult: !stopOn,
-        );
+        _decider = ((latest, soFar, total) {
+          if (latest.passed == stopOn) return stopOn;
+          return soFar.length == total ? !stopOn : null;
+        }),
+        // The trigger was found if and only if the last evaluated
+        // sub-result's own `passed` equals `stopOn`, regardless of where it
+        // landed; otherwise every evaluated child (none, when vacuous)
+        // explains the verdict.
+        _build = ((name, soFar, passed, total) {
+          final evaluated = soFar.length;
+          final triggered = evaluated > 0 && soFar.last.passed == stopOn;
+          return RuleResult(
+            ruleName: name,
+            passed: passed,
+            subResults: soFar,
+            decidedByIndices: triggered
+                ? <int>[evaluated - 1]
+                : <int>[for (var i = 0; i < evaluated; i++) i],
+          );
+        });
 
   /// See [SequentialEvaluator.evaluate] -- same result, except
   /// [RuleResult.decidedBy]
@@ -262,22 +303,8 @@ class ShortCircuitEvaluator<TContext> {
     String name,
     List<Rule<TContext>> rules,
     TContext context,
-  ) async {
-    final result = await _inner.evaluate(name, rules, context);
-    final total = result.subResults.length;
-    final last = total > 0 ? result.subResults.last : null;
-    final triggered = last != null && last.passed == _stopOn;
-    final decidedByIndices =
-        triggered ? <int>[total - 1] : <int>[for (var i = 0; i < total; i++) i];
-    return RuleResult(
-      ruleName: result.ruleName,
-      passed: result.passed,
-      detail: result.detail,
-      data: result.data,
-      subResults: result.subResults,
-      decidedByIndices: decidedByIndices,
-    );
-  }
+  ) =>
+      _evaluateSteps(_decider, !_stopOn, _build, name, rules, context);
 
   @override
   String toString() => 'ShortCircuitEvaluator<$TContext> (stopOn: $_stopOn)';

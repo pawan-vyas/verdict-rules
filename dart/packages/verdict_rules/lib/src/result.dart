@@ -55,13 +55,16 @@ class RuleResult {
     // a RangeError from whichever caller reads [decidedBy] first. The
     // objects form admitted no equivalent check: nothing stopped it naming
     // a result that was never a child of this one.
-    final outOfRange = [
-      for (final i in this.decidedByIndices)
-        if (i < 0 || i >= this.subResults.length) i
-    ];
-    if (outOfRange.isNotEmpty) {
+    var allInRange = true;
+    for (final i in this.decidedByIndices) {
+      allInRange &= i >= 0 && i < this.subResults.length;
+    }
+    if (!allInRange) {
       throw ArgumentError.value(
-        outOfRange,
+        [
+          for (final i in this.decidedByIndices)
+            if (i < 0 || i >= this.subResults.length) i
+        ],
         'decidedByIndices',
         'out of range for ${this.subResults.length} subResults '
             "on rule '$ruleName'",
