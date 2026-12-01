@@ -8,14 +8,14 @@
 > the run itself is
 > [`../../scripts/run_mutation_csharp.sh`](../../scripts/run_mutation_csharp.sh).
 
-## Score: 173/175 killed (98.9%), two survivors, zero real gaps
+## Score: 195/197 killed (99.0%), two survivors, zero real gaps
 
 [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/)
 against [`csharp/src/VerdictRules/`](../../csharp/src/VerdictRules/), through
-the 171-test suite in
+the 191-test suite in
 [`csharp/tests/VerdictRules.Tests/`](../../csharp/tests/VerdictRules.Tests/).
-237 mutants are generated; 41 fail to compile and 20 are dropped by Stryker's
-own already-covered-block filter, leaving 176 actually tested.
+275 mutants are generated; 46 fail to compile and 32 are dropped by Stryker's
+own already-covered-block filter, leaving 197 actually tested.
 
 Both survivors are in
 [`ShortCircuitEvaluator.cs`](../../csharp/src/VerdictRules/ShortCircuitEvaluator.cs),
@@ -24,7 +24,7 @@ existing tests that Stryker's test selection does not attribute to it.
 
 ## Equivalent: the decider returning `null` instead of the exhausted verdict
 
-Line 45, `Conditional (false)` -- `return soFar.Count == total ? !stopOn : null;`
+Line 44, `Conditional (false)` -- `return soFar.Count == total ? !stopOn : null;`
 becomes `return null;`.
 
 The mutated decider stops answering the exhausted-without-trigger case and
@@ -32,20 +32,20 @@ falls through. [`SequentialEvaluator`](../../csharp/src/VerdictRules/SequentialE
 post-loop line is `decider(...) ?? vacuousResult`, and this evaluator
 constructs its inner one with `vacuousResult: !stopOn` -- the identical
 value the deleted branch returned. `SubResults` is the same list either way,
-and `ShortCircuitEvaluator` recomputes `DecidedByIndices` itself after the
-inner call regardless of which path produced the result, so the one field
-that differs between the in-loop and post-loop branches is overwritten
-before anything can observe it.
+and `ShortCircuitEvaluator` builds `DecidedByIndices` itself, from its own
+`stopOn` and the sub-results the shared loop returns, regardless of which
+path ended the loop -- it never reads `SequentialEvaluator`'s generic
+indices, which are the one thing the two branches would differ in.
 
-That recomputation is load-bearing to the equivalence. **If
-`ShortCircuitEvaluator` ever stops recomputing `DecidedByIndices`, this
-mutant becomes distinguishable and needs a test** -- the post-loop branch
-names every evaluated child, where the in-loop branch names only the one
-that stopped it.
+That is load-bearing to the equivalence. **If `ShortCircuitEvaluator` ever
+takes `SequentialEvaluator`'s generic `DecidedByIndices` instead of building
+its own, this mutant becomes distinguishable and needs a test** -- the
+post-loop branch names every evaluated child, where the in-loop branch names
+only the one that stopped it.
 
 ## Caught by four tests, mis-attributed by Stryker: the vacuous polarity
 
-Line 47, `LogicalNotExpression` -- `vacuousResult: !stopOn` becomes
+Line 46, `LogicalNotExpression` -- `vacuousResult: !stopOn` becomes
 `vacuousResult: stopOn`.
 
 Not equivalent at all: it inverts vacuous truth, so `AndRule([])` would fail
@@ -62,9 +62,7 @@ initialization, before any individual test runs, so coverage attributes the
 constructor's own line to whichever test first triggered that type's
 initialization rather than to the vacuous-truth tests that actually exercise
 it. Confirmed deterministic -- re-running with `--disable-bail` produces the
-identical survivor set. Python's own run hits the same artifact on the same
-construct; see
-[`mutation-survivors-python.md`](mutation-survivors-python.md).
+identical survivor set.
 
 Listed here rather than as equivalent, because it is not equivalent. The
 suite does catch it; the tool does not credit the tests that do.

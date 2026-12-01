@@ -278,6 +278,16 @@ but destroys the short-circuit guarantee described in
 been started before the first result comes back — `Task.WhenAll`
 schedules eagerly, it does not defer.
 
+Inside that loop, a shipped composite reaches a shipped sub-rule through an
+internal `ValueTask` path (`IValueRule<TContext>`, implemented explicitly by
+`FunctionRule`, `AndRule`, `OrRule` and `NotRule`): when every predicate
+underneath returns an already-completed task, the layers between the leaf
+and the outermost public `EvaluateAsync` allocate no task of their own. The
+order, the short-circuiting and the exceptions are the same as through
+`EvaluateAsync`, and a rule from outside this package is always reached
+through its own `EvaluateAsync`. Nothing about it is public: `IRule<TContext>`
+stays the one contract.
+
 ## Three ways to run rules, concretely
 
 The decision tree for which of these to reach for, and why, is in

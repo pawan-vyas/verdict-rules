@@ -6,7 +6,7 @@ namespace VerdictRules;
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
 [DebuggerTypeProxy(typeof(AndRuleDebugView))]
 public sealed class AndRule(string name, IReadOnlyList<IRule> rules, string? group = null)
-    : IRule, ICompositeRule<IReadOnlyDictionary<string, object?>>
+    : IRule, IValueRule<IReadOnlyDictionary<string, object?>>, ICompositeRule<IReadOnlyDictionary<string, object?>>
 {
     /// <summary>The generic composite this type is a closed specialization of.</summary>
     private readonly AndRule<IReadOnlyDictionary<string, object?>> _inner = new(name, rules, group);
@@ -30,6 +30,10 @@ public sealed class AndRule(string name, IReadOnlyList<IRule> rules, string? gro
     /// <inheritdoc cref="AndRule{TContext}.EvaluateAsync" />
     public Task<RuleResult> EvaluateAsync(IReadOnlyDictionary<string, object?> context, CancellationToken cancellationToken = default) =>
         _inner.EvaluateAsync(context, cancellationToken);
+
+    /// <inheritdoc />
+    ValueTask<RuleResult> IValueRule<IReadOnlyDictionary<string, object?>>.EvaluateValueAsync(IReadOnlyDictionary<string, object?> context, CancellationToken cancellationToken) =>
+        ((IValueRule<IReadOnlyDictionary<string, object?>>)_inner).EvaluateValueAsync(context, cancellationToken);
 
     /// <inheritdoc />
     public override string ToString() => _inner.ToString();

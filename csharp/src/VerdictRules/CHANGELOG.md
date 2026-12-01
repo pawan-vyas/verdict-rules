@@ -10,6 +10,23 @@ from this file, so the csproj points here instead of carrying a copy.
 
 Tagged `csharp-vX.Y.Z`.
 
+## [Unreleased]
+
+### Changed
+
+- **Fewer allocations per evaluation, with the public API and every result
+  unchanged.** A shipped composite (`AndRule`, `OrRule`, `NotRule`) reaches a
+  shipped sub-rule (`FunctionRule` or another composite) through an internal
+  `ValueTask` path: when a predicate returns a task that has already
+  completed, no task is allocated for the leaf or for any composite layer
+  between it and the outermost public `EvaluateAsync` call. A rule defined
+  outside this package is still reached through its own `EvaluateAsync`.
+  `ShortCircuitEvaluator` builds its result once from the shared sequential
+  loop instead of rebuilding the inner evaluator's result, and `RuleResult`
+  checks and copies its deciding indices, and walks its leaves, without LINQ.
+  Exceptions and cancellation still surface as a faulted or cancelled task,
+  never synchronously.
+
 ## [0.4.0] - 2026-10-03
 
 ### Added
