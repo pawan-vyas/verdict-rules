@@ -139,9 +139,9 @@ in:
   use. Read them in place. This is the most reliable case and has no
   resolution step to get wrong: the code and the documentation beside it
   cannot disagree.
-- **A registry version** (`verdict-rules==0.4.0`, a `PackageReference`) —
+- **A registry version** (`verdict-rules==0.4.1`, a `PackageReference`) —
   repository tags are `<language>-v<version>`, for example
-  `python-v0.4.0`. Read at the tag matching that version.
+  `python-v0.4.1`. Read at the tag matching that version.
 - **A git ref** (a commit SHA, a branch) — read at that same ref; file
   contents resolve at a SHA exactly as they do at a tag.
 - **Nothing resolvable** — say so and read nothing, rather than falling
