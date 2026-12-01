@@ -85,23 +85,32 @@ public sealed class RuleResult(
     private static IReadOnlyList<int> CheckedIndices(
         IReadOnlyList<int>? indices, int subResultCount, string ruleName)
     {
-        if (indices is null)
+        if (indices is null || indices.Count == 0)
         {
             return [];
         }
 
-        var copied = indices.ToList();
-        var outOfRange = copied.Where(i => i < 0 || i >= subResultCount).ToList();
-        if (outOfRange.Count > 0)
+        var copied = new int[indices.Count];
+        var allInRange = true;
+        for (var position = 0; position < copied.Length; position++)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(decidedByIndices),
-                $"[{string.Join(", ", outOfRange)}] out of range for {subResultCount} "
-                + $"sub-result(s) on rule '{ruleName}'.");
+            copied[position] = indices[position];
+            allInRange &= copied[position] >= 0 && copied[position] < subResultCount;
         }
 
-        return copied;
+        return allInRange ? copied : throw OutOfRange(copied, subResultCount, ruleName);
     }
+
+    /// <summary>The exception naming every index in <paramref name="indices"/> that names no child.</summary>
+    /// <param name="indices">The copied indices, at least one of them out of range.</param>
+    /// <param name="subResultCount">How many sub-results the result has.</param>
+    /// <param name="ruleName">The result's rule name, for the message.</param>
+    /// <returns>The exception to throw.</returns>
+    private static ArgumentOutOfRangeException OutOfRange(int[] indices, int subResultCount, string ruleName) =>
+        new(
+            nameof(decidedByIndices),
+            $"[{string.Join(", ", indices.Where(i => i < 0 || i >= subResultCount))}] out of range for {subResultCount} "
+            + $"sub-result(s) on rule '{ruleName}'.");
 
     /// <summary>
     /// Which of <see cref="SubResults"/> explain <i>this</i> result's own
@@ -121,8 +130,16 @@ public sealed class RuleResult(
     /// trying to ask.
     /// </remarks>
     /// <returns>The deciding children, in evaluation order.</returns>
-    public IReadOnlyList<RuleResult> GetDecidedBy() =>
-        DecidedByIndices.Select(i => SubResults[i]).ToList();
+    public IReadOnlyList<RuleResult> GetDecidedBy()
+    {
+        var decidedBy = new List<RuleResult>(DecidedByIndices.Count);
+        foreach (var index in DecidedByIndices)
+        {
+            decidedBy.Add(SubResults[index]);
+        }
+
+        return decidedBy;
+    }
 
     /// <summary>
     /// Every leaf result reachable from this one, in evaluation order --
@@ -151,8 +168,27 @@ public sealed class RuleResult(
     /// verdict; use this to enumerate what ran.
     /// </remarks>
     /// <returns>The leaves, in evaluation order.</returns>
-    public IReadOnlyList<RuleResult> GetLeaves() =>
-        SubResults.Count == 0 ? [this] : SubResults.SelectMany(s => s.GetLeaves()).ToList();
+    public IReadOnlyList<RuleResult> GetLeaves()
+    {
+        var leaves = new List<RuleResult>();
+        AddLeaves(leaves);
+        return leaves;
+    }
+
+    /// <summary>Appends every leaf reachable from this result to <paramref name="leaves"/>, in evaluation order.</summary>
+    /// <param name="leaves">The list being filled.</param>
+    private void AddLeaves(List<RuleResult> leaves)
+    {
+        if (SubResults.Count == 0)
+        {
+            leaves.Add(this);
+        }
+
+        foreach (var sub in SubResults)
+        {
+            sub.AddLeaves(leaves);
+        }
+    }
 
     /// <summary>
     /// Every failing leaf that contributed to this result's own failure.
@@ -169,13 +205,34 @@ public sealed class RuleResult(
     /// <returns>The failing leaves, in evaluation order.</returns>
     public IReadOnlyList<RuleResult> GetFailingLeaves()
     {
+        var failing = new List<RuleResult>();
+        AddFailingLeaves(failing);
+        return failing;
+    }
+
+    /// <summary>
+    /// Appends this result's failing leaves to <paramref name="failing"/>, in
+    /// evaluation order: none when it passed, itself when it failed and no
+    /// child added one.
+    /// </summary>
+    /// <param name="failing">The list being filled.</param>
+    private void AddFailingLeaves(List<RuleResult> failing)
+    {
         if (Passed)
         {
-            return [];
+            return;
         }
 
-        var childFailures = SubResults.SelectMany(s => s.GetFailingLeaves()).ToList();
-        return childFailures.Count == 0 ? [this] : childFailures;
+        var before = failing.Count;
+        foreach (var sub in SubResults)
+        {
+            sub.AddFailingLeaves(failing);
+        }
+
+        if (failing.Count == before)
+        {
+            failing.Add(this);
+        }
     }
 
     /// <inheritdoc />

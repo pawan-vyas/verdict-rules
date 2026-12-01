@@ -14,7 +14,7 @@ namespace VerdictRules;
 /// <param name="predicate">The wrapped predicate <see cref="EvaluateAsync"/> delegates to.</param>
 /// <param name="group"><inheritdoc cref="IRule{TContext}.Group" path="/summary/node()" /></param>
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
-public sealed class FunctionRule<TContext>(string name, RulePredicate<TContext> predicate, string? group = null) : IRule<TContext>
+public sealed class FunctionRule<TContext>(string name, RulePredicate<TContext> predicate, string? group = null) : IValueRule<TContext>
 {
     /// <summary>The wrapped predicate, run by <see cref="EvaluateAsync"/>.</summary>
     private readonly RulePredicate<TContext> _predicate = predicate;
@@ -41,7 +41,15 @@ public sealed class FunctionRule<TContext>(string name, RulePredicate<TContext> 
     /// <paramref name="cancellationToken"/> is already cancelled, in which case
     /// the predicate is not invoked at all.
     /// </exception>
-    public async Task<RuleResult> EvaluateAsync(TContext context, CancellationToken cancellationToken = default)
+    public async Task<RuleResult> EvaluateAsync(TContext context, CancellationToken cancellationToken = default) =>
+        await ((IValueRule<TContext>)this).EvaluateValueAsync(context, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc cref="IValueRule{TContext}.EvaluateValueAsync" />
+    /// <remarks>
+    /// Completes without allocating when the predicate returns a task that
+    /// has already completed successfully.
+    /// </remarks>
+    async ValueTask<RuleResult> IValueRule<TContext>.EvaluateValueAsync(TContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var outcome = await _predicate(context, cancellationToken).ConfigureAwait(false);

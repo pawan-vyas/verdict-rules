@@ -59,11 +59,12 @@ class RuleResult:
         # left to raise from whichever caller reads ``decided_by`` first.
         # The objects form could not be checked at all: nothing stopped it
         # naming a result that was never a child.
-        out_of_range = [i for i in indices if not 0 <= i < len(self.sub_results)]
-        if out_of_range:
+        count = len(self.sub_results)
+        if indices and not (0 <= min(indices) and max(indices) < count):
+            out_of_range = [i for i in indices if not 0 <= i < count]
             raise IndexError(
                 f"decided_by_indices {out_of_range} out of range for "
-                f"{len(self.sub_results)} sub_results on rule {self.rule_name!r}"
+                f"{count} sub_results on rule {self.rule_name!r}"
             )
 
     @property

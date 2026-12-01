@@ -70,6 +70,12 @@ than duplicating it.
 
 ## Conventions
 
+- A shipped rule implements the internal `IValueRule<TContext>` explicitly,
+  and a shipped composite or evaluator reaches each sub-rule through
+  `EvaluateAsValueAsync`, so a tree of shipped rules over synchronous
+  predicates allocates one task, at the outermost public call. The public
+  `EvaluateAsync` awaits the value path inside an `async` method, so a
+  synchronous throw still surfaces as a faulted or cancelled task.
 - `ConfigureAwait(false)` on every `await` in library code.
 - `CancellationToken cancellationToken = default` as the trailing parameter
   on every public async method — `IRule.EvaluateAsync`, the `RulePredicate`

@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Linq;
 
 namespace VerdictRules;
 
@@ -60,16 +59,29 @@ public sealed class ShortCircuitEvaluator<TContext>
     /// fact that tells them apart.
     /// </remarks>
     public async Task<RuleResult> EvaluateAsync(
-        string name, IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken = default)
+        string name, IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken = default) =>
+        await EvaluateValueAsync(name, rules, context, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// <see cref="EvaluateAsync"/> as a <see cref="ValueTask{TResult}"/> that is
+    /// already complete when every sub-rule completes synchronously; the
+    /// result is built once, from the inner evaluator's steps.
+    /// </summary>
+    /// <param name="name">The name attributed to the returned <see cref="RuleResult"/>.</param>
+    /// <param name="rules">Sub-rules, evaluated in this order.</param>
+    /// <param name="context">Forwarded to every sub-rule as-is.</param>
+    /// <param name="cancellationToken">Checked exactly as <see cref="EvaluateAsync"/> documents.</param>
+    /// <returns>The same result <see cref="EvaluateAsync"/> returns.</returns>
+    internal async ValueTask<RuleResult> EvaluateValueAsync(
+        string name, IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken)
     {
-        var result = await _inner.EvaluateAsync(name, rules, context, cancellationToken).ConfigureAwait(false);
-        var total = result.SubResults.Count;
-        var last = total > 0 ? result.SubResults[^1] : null;
-        IReadOnlyList<int> decidedByIndices = last is not null && last.Passed == _stopOn
-            ? [total - 1]                           // the trigger was found -- regardless of position
-            : [.. Enumerable.Range(0, total)];      // exhausted without ever finding it (or vacuous) -- every evaluated child explains it
-        return new RuleResult(
-            result.RuleName, result.Passed, result.Detail, result.Data, result.SubResults, decidedByIndices);
+        var steps = await _inner.EvaluateStepsAsync(rules, context, cancellationToken).ConfigureAwait(false);
+        var total = steps.Results.Count;
+        var triggered = total > 0 && steps.Results[total - 1].Passed == _stopOn;
+        IReadOnlyList<int> decidedByIndices = triggered
+            ? [total - 1]                       // the trigger was found -- regardless of position
+            : DecidingIndices.All(total);       // exhausted without ever finding it (or vacuous) -- every evaluated child explains it
+        return new RuleResult(name, steps.Passed, subResults: steps.Results, decidedByIndices: decidedByIndices);
     }
 
     /// <inheritdoc />

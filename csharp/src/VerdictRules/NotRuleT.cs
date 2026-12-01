@@ -20,7 +20,7 @@ namespace VerdictRules;
 /// <param name="group"><inheritdoc cref="IRule{TContext}.Group" path="/summary/node()" /></param>
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
 [DebuggerTypeProxy(typeof(NotRuleDebugView<>))]
-public sealed class NotRule<TContext>(string name, IRule<TContext> rule, string? group = null) : ICompositeRule<TContext>
+public sealed class NotRule<TContext>(string name, IRule<TContext> rule, string? group = null) : ICompositeRule<TContext>, IValueRule<TContext>
 {
     /// <summary>The negated rule, which this composite's one part wraps.</summary>
     internal IRule<TContext> Rule { get; } = rule;
@@ -48,10 +48,14 @@ public sealed class NotRule<TContext>(string name, IRule<TContext> rule, string?
     /// self-as-leaf rule (they answer different questions; see
     /// <see cref="RuleResult.GetDecidedBy"/>).
     /// </remarks>
-    public async Task<RuleResult> EvaluateAsync(TContext context, CancellationToken cancellationToken = default)
+    public async Task<RuleResult> EvaluateAsync(TContext context, CancellationToken cancellationToken = default) =>
+        await ((IValueRule<TContext>)this).EvaluateValueAsync(context, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    async ValueTask<RuleResult> IValueRule<TContext>.EvaluateValueAsync(TContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var inner = await Rule.EvaluateAsync(context, cancellationToken).ConfigureAwait(false);
+        var inner = await Rule.EvaluateAsValueAsync(context, cancellationToken).ConfigureAwait(false);
         return new RuleResult(Name, !inner.Passed, subResults: [inner], decidedByIndices: [0]);
     }
 

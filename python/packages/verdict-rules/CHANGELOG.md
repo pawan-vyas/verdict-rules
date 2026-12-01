@@ -8,6 +8,16 @@ which keeps its own changelog beside its own manifest.
 
 Tagged `python-vX.Y.Z`.
 
+## [Unreleased]
+
+### Changed
+
+- **Less work per evaluation, with the public API and every result
+  unchanged.** `ShortCircuitEvaluator` builds its result once from the shared
+  sequential loop, instead of awaiting `SequentialEvaluator.evaluate` and
+  copying its result with `dataclasses.replace`. `RuleResult` checks its
+  deciding indices without building a list unless one is out of range.
+
 ## [0.4.0] - 2026-10-03
 
 ### Added

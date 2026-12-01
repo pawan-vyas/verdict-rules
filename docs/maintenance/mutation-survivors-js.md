@@ -8,33 +8,22 @@
 > the run itself is
 > [`../../scripts/run_mutation_js.sh`](../../scripts/run_mutation_js.sh).
 
-## Score: 241/246 killed (97.9%), five equivalent mutants, zero real gaps
+## Score: 250/252 detected (99.2%), two equivalent mutants, zero real gaps
 
 [StrykerJS](https://stryker-mutator.io/docs/stryker-js/guides/nodejs/) against
 [`js/packages/verdict-rules/src/`](../../js/packages/verdict-rules/src/),
-through the 144-test suite, consuming `node --test`'s own TAP output.
+through the 162-test suite, consuming `node --test`'s own TAP output. Of the
+250 detected, 248 are killed by a failing test and 2 by a timeout.
 
 | Module | Score | Survivors |
 | :-- | --: | --: |
 | `result.ts` | 100.0% | 0 |
 | `errors.ts` | 100.0% | 0 |
 | `engine.ts` | 98.3% | 1 (equivalent) |
-| `rule.ts` | 96.6% | 4 (equivalent) |
+| `rule.ts` | 99.2% | 1 (equivalent) |
 
-Every survivor is provably equivalent, and all four in `rule.ts` were
-confirmed together: applying all of them at once still leaves the suite
-green, and each has a proof below rather than only an absence of failures.
-
-## Equivalent: an explicit empty `subResults` on the vacuous branch
-
-`rule.ts`, `ObjectLiteral` -- `new RuleResult(name, this.#vacuousResult, { subResults: [] })`
-becomes `new RuleResult(name, this.#vacuousResult, {})`.
-
-`RuleResult`'s constructor reads `[...(init.subResults ?? [])]`, so an
-omitted key and an explicit empty array produce the identical field. No
-input can make them disagree. Python's run carries the same mutant on the
-same branch; see
-[`mutation-survivors-python.md`](mutation-survivors-python.md#the-one-equivalent-mutant).
+Every survivor is provably equivalent, and each has a proof below rather
+than only an absence of failures.
 
 ## Equivalent: the decider returning `undefined` instead of the exhausted verdict
 
@@ -43,34 +32,17 @@ has its condition replaced with `false`, so the branch never runs.
 
 The mutated decider falls through to `return undefined`, and
 `SequentialEvaluator`'s post-loop line is `final ?? this.#vacuousResult` --
-where `ShortCircuitEvaluator` constructed that inner evaluator with
-`!stopOn`, the exact value the skipped branch returned. `subResults` is the
-same array either way, and `ShortCircuitEvaluator` recomputes
-`decidedByIndices` itself after the inner call, so the one field that
-differs between the in-loop and post-loop branches is overwritten before
-anything observes it.
+where `ShortCircuitEvaluator` runs the shared loop with `!stopOn`, the exact
+value the skipped branch returned. `subResults` is the same array either
+way, and `ShortCircuitEvaluator` builds `decidedByIndices` itself from its
+own `stopOn`, regardless of which branch ended the loop, so the one field
+that would differ between the in-loop and post-loop branches is never taken
+from the generic rule.
 
-That recomputation is load-bearing to the equivalence: **if
-`ShortCircuitEvaluator` ever stops recomputing `decidedByIndices`, this
-mutant becomes distinguishable and needs a test.** C#'s run carries the
-identical mutant with the identical proof.
-
-## Equivalent, because of a JS-specific fact: the empty guard on `last`
-
-`rule.ts`, two mutants on `const last = total > 0 ? result.subResults[total - 1] : undefined;`
--- the condition replaced with `true`, and `>` loosened to `>=`.
-
-Both differ from the original only when `total === 0`, and there the mutated
-branch evaluates `result.subResults[-1]`, which in JavaScript is `undefined`
--- the same value the original's `else` supplies. Verified directly rather
-than assumed.
-
-**This equivalence does not port.** Dart's `List` and C#'s
-`IReadOnlyList<T>` both throw on a negative index, so the same mutation in
-those languages is a real failure and their suites catch it. The guard stays
-because the code should not depend on a language quirk to be correct, which
-is the posture
-[`../../AGENTS.md`](../../AGENTS.md) asks for.
+That is load-bearing to the equivalence: **if `ShortCircuitEvaluator` ever
+takes `SequentialEvaluator`'s generic `decidedByIndices` instead of building
+its own, this mutant becomes distinguishable and needs a test.** C#'s run
+carries the identical mutant with the identical proof.
 
 ## Equivalent: the unreachable half of a defensive group guard
 

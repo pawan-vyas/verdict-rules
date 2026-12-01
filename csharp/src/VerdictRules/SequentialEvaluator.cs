@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Linq;
 
 namespace VerdictRules;
 
@@ -54,6 +53,37 @@ public sealed class SequentialEvaluator<TContext>(StepDecider decider, bool vacu
     public async Task<RuleResult> EvaluateAsync(
         string name, IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken = default)
     {
+        var steps = await EvaluateStepsAsync(rules, context, cancellationToken).ConfigureAwait(false);
+
+        // Generic default, correct for a custom decider with no simpler
+        // shortcut available: decided with items still unevaluated -> the one
+        // sub-result that flipped the verdict; decided only once everything
+        // was seen (or nothing to see) -> every evaluated child. Provably
+        // wrong for ShortCircuitEvaluator specifically, which builds its own
+        // result from the same steps using the one extra fact (its own
+        // stopOn) a fully generic decider has no access to -- see that type.
+        var decidedByIndices = steps.Results.Count < rules.Count
+            ? [steps.Results.Count - 1]
+            : DecidingIndices.All(steps.Results.Count);
+        return new RuleResult(name, steps.Passed, subResults: steps.Results, decidedByIndices: decidedByIndices);
+    }
+
+    /// <summary>
+    /// The sequential, cancellation-checked loop behind <see cref="EvaluateAsync"/>,
+    /// without building a result: the sub-results produced and the verdict.
+    /// </summary>
+    /// <remarks>
+    /// A <see cref="ValueTask{TResult}"/> that is already complete when every
+    /// sub-rule completes synchronously, so a composite in this package that
+    /// builds its own result from the steps allocates no task for this layer.
+    /// </remarks>
+    /// <param name="rules">Sub-rules, evaluated in this order.</param>
+    /// <param name="context">Forwarded to every sub-rule as-is.</param>
+    /// <param name="cancellationToken">Checked exactly as <see cref="EvaluateAsync"/> documents.</param>
+    /// <returns>The sub-results actually produced, in order, and the verdict.</returns>
+    internal async ValueTask<Steps> EvaluateStepsAsync(
+        IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken)
+    {
         // Checked here, before the empty-list check below: an already-cancelled
         // token must throw even for an empty rule list, rather than silently
         // returning the vacuous result as though cancellation never happened.
@@ -61,36 +91,22 @@ public sealed class SequentialEvaluator<TContext>(StepDecider decider, bool vacu
 
         if (rules.Count == 0)
         {
-            return new RuleResult(name, vacuousResult, subResults: []);
+            return new Steps([], vacuousResult);
         }
 
         var soFar = new List<RuleResult>(rules.Count);
         foreach (var rule in rules)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var latest = await rule.EvaluateAsync(context, cancellationToken).ConfigureAwait(false);
+            var latest = await rule.EvaluateAsValueAsync(context, cancellationToken).ConfigureAwait(false);
             soFar.Add(latest);
             if (decider(latest, soFar, rules.Count) is { } early)
             {
-                // Generic default, correct for a custom decider with no simpler
-                // shortcut available: decided with items still unevaluated ->
-                // the one sub-result that flipped the verdict; decided only once
-                // everything was seen -> every evaluated child. Provably wrong
-                // for ShortCircuitEvaluator specifically, which overrides this
-                // below using the one extra fact (its own stopOn) a fully
-                // generic decider has no access to -- see that type.
-                IReadOnlyList<int> decidedByIndices = soFar.Count == rules.Count
-                    ? [.. Enumerable.Range(0, soFar.Count)]
-                    : [soFar.Count - 1];
-                return new RuleResult(name, early, subResults: soFar, decidedByIndices: decidedByIndices);
+                return new Steps(soFar, early);
             }
         }
 
-        return new RuleResult(
-            name,
-            decider(soFar[^1], soFar, rules.Count) ?? vacuousResult,
-            subResults: soFar,
-            decidedByIndices: [.. Enumerable.Range(0, soFar.Count)]);
+        return new Steps(soFar, decider(soFar[^1], soFar, rules.Count) ?? vacuousResult);
     }
 
     /// <inheritdoc />
@@ -98,4 +114,34 @@ public sealed class SequentialEvaluator<TContext>(StepDecider decider, bool vacu
 
     /// <summary>What a debugger shows without expanding the object.</summary>
     private string DebuggerDisplay => ToString();
+}
+
+/// <summary>What a <see cref="SequentialEvaluator{TContext}"/> loop produced: the sub-results, in order, and the verdict.</summary>
+/// <param name="results">The sub-results actually produced, in evaluation order.</param>
+/// <param name="passed">The verdict the decider reached, or the vacuous result.</param>
+internal readonly struct Steps(IReadOnlyList<RuleResult> results, bool passed)
+{
+    /// <summary>The sub-results actually produced, in evaluation order.</summary>
+    public IReadOnlyList<RuleResult> Results { get; } = results;
+
+    /// <summary>The verdict the decider reached, or the vacuous result.</summary>
+    public bool Passed { get; } = passed;
+}
+
+/// <summary>Deciding-index lists built without LINQ.</summary>
+internal static class DecidingIndices
+{
+    /// <summary>Every position from 0 to <paramref name="count"/> - 1, in order.</summary>
+    /// <param name="count">How many sub-results there are.</param>
+    /// <returns>The positions; empty when <paramref name="count"/> is 0.</returns>
+    internal static int[] All(int count)
+    {
+        var indices = new int[count];
+        for (var index = 0; index < count; index++)
+        {
+            indices[index] = index;
+        }
+
+        return indices;
+    }
 }

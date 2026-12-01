@@ -6,7 +6,7 @@ namespace VerdictRules;
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
 [DebuggerTypeProxy(typeof(NotRuleDebugView))]
 public sealed class NotRule(string name, IRule rule, string? group = null)
-    : IRule, ICompositeRule<IReadOnlyDictionary<string, object?>>
+    : IRule, IValueRule<IReadOnlyDictionary<string, object?>>, ICompositeRule<IReadOnlyDictionary<string, object?>>
 {
     /// <summary>The generic composite this type is a closed specialization of.</summary>
     private readonly NotRule<IReadOnlyDictionary<string, object?>> _inner = new(name, rule, group);
@@ -26,6 +26,10 @@ public sealed class NotRule(string name, IRule rule, string? group = null)
     /// <inheritdoc cref="NotRule{TContext}.EvaluateAsync" />
     public Task<RuleResult> EvaluateAsync(IReadOnlyDictionary<string, object?> context, CancellationToken cancellationToken = default) =>
         _inner.EvaluateAsync(context, cancellationToken);
+
+    /// <inheritdoc />
+    ValueTask<RuleResult> IValueRule<IReadOnlyDictionary<string, object?>>.EvaluateValueAsync(IReadOnlyDictionary<string, object?> context, CancellationToken cancellationToken) =>
+        ((IValueRule<IReadOnlyDictionary<string, object?>>)_inner).EvaluateValueAsync(context, cancellationToken);
 
     /// <inheritdoc />
     public override string ToString() => _inner.ToString();

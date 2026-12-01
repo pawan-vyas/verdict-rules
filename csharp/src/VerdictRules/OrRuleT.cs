@@ -21,7 +21,7 @@ namespace VerdictRules;
 /// <param name="group"><inheritdoc cref="IRule{TContext}.Group" path="/summary/node()" /></param>
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
 [DebuggerTypeProxy(typeof(OrRuleDebugView<>))]
-public sealed class OrRule<TContext>(string name, IReadOnlyList<IRule<TContext>> rules, string? group = null) : ICompositeRule<TContext>
+public sealed class OrRule<TContext>(string name, IReadOnlyList<IRule<TContext>> rules, string? group = null) : ICompositeRule<TContext>, IValueRule<TContext>
 {
     /// <summary>What an empty <see cref="OrRule{TContext}"/> evaluates to -- pinned, not wired into construction.</summary>
     public const bool VacuousResult = false;
@@ -52,6 +52,10 @@ public sealed class OrRule<TContext>(string name, IReadOnlyList<IRule<TContext>>
     /// <inheritdoc />
     public Task<RuleResult> EvaluateAsync(TContext context, CancellationToken cancellationToken = default) =>
         Evaluator.EvaluateAsync(Name, _rules, context, cancellationToken);
+
+    /// <inheritdoc />
+    ValueTask<RuleResult> IValueRule<TContext>.EvaluateValueAsync(TContext context, CancellationToken cancellationToken) =>
+        Evaluator.EvaluateValueAsync(Name, _rules, context, cancellationToken);
 
     /// <inheritdoc />
     public override string ToString() =>

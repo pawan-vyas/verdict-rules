@@ -9,17 +9,17 @@
 > the run itself is
 > [`../../scripts/run_mutation_dart.sh`](../../scripts/run_mutation_dart.sh).
 
-## Score: 58/58 detected (100%), zero survivors
+## Score: 83/83 detected (100%), zero survivors
 
 `mutation_test` 1.8.1 against
 [`dart/packages/verdict_rules/lib/`](../../dart/packages/verdict_rules/lib/),
-through the 133-test suite. Quality rating A, no timeouts, nothing
+through the 158-test suite. Quality rating A, no timeouts, nothing
 uncovered.
 
-**Read that number next to this one: 57 mutations, where mutmut generates 242
-and Stryker.NET 176 against comparable source.** That gap is the tool's
+**Read that number next to this one: 83 mutations, where mutmut generates 272
+and Stryker.NET 197 against comparable source.** That gap is the tool's
 operator set, not a cleaner codebase -- see the limitations below before
-treating 100% here as a stronger result than C#'s 98.9%.
+treating 100% here as a stronger result than C#'s 99.0%.
 
 Remove `mutation-test-report/` and any `.dart_tool/mutation_test*` state
 before a re-run, the same discipline the other three languages need.
@@ -56,11 +56,11 @@ worth knowing that rather than reading the A rating as covering them.
 ## Where `SequentialEvaluator` needs a direct test, not a composite one
 
 A standing trap rather than a past survivor: `AndRule`/`OrRule` both route
-through `ShortCircuitEvaluator`, which **recomputes and overwrites**
-`decidedByIndices` from its own `stopOn` after delegating to
-`SequentialEvaluator`. No `AndRule`/`OrRule` test, however thorough, can
-observe `SequentialEvaluator`'s own generic computation -- it is always
-discarded before reaching a public result.
+through `ShortCircuitEvaluator`, which **builds its own**
+`decidedByIndices` from its own `stopOn`, sharing only the sequential loop
+with `SequentialEvaluator`. No `AndRule`/`OrRule` test, however thorough, can
+observe `SequentialEvaluator`'s own generic computation -- it never runs on
+their path.
 
 Only a test instantiating `SequentialEvaluator` directly can exercise it,
 and two cases are needed rather than one, because a single early decision

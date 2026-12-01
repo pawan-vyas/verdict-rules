@@ -23,6 +23,11 @@ export interface RuleResultInit {
   readonly decidedByIndices?: readonly number[] | undefined;
 }
 
+/** Whether `index` names one of `count` children: a whole number from 0 to `count - 1`. */
+function isChildIndex(index: number, count: number): boolean {
+  return Number.isInteger(index) && index >= 0 && index < count;
+}
+
 /**
  * Outcome of evaluating a single rule.
  *
@@ -98,10 +103,12 @@ export class RuleResult {
     // An index naming a child that does not exist is the one way this shape
     // can be wrong, so it is rejected here rather than left to produce
     // `undefined` entries from whichever caller reads `decidedBy` first.
-    const outOfRange = this.decidedByIndices.filter(
-      (index) => !Number.isInteger(index) || index < 0 || index >= this.subResults.length,
-    );
-    if (outOfRange.length > 0) {
+    let allInRange = true;
+    for (const index of this.decidedByIndices) {
+      allInRange &&= isChildIndex(index, this.subResults.length);
+    }
+    if (!allInRange) {
+      const outOfRange = this.decidedByIndices.filter((index) => !isChildIndex(index, this.subResults.length));
       throw new RangeError(
         `decidedByIndices [${outOfRange.join(", ")}] out of range for ` +
           `${this.subResults.length} subResults on rule "${ruleName}"`,

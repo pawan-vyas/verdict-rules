@@ -228,46 +228,87 @@ export class SequentialEvaluator {
    * @param rules - Sub-rules evaluated in order until `decider` decides, or
    *   the list is exhausted.
    */
-  async evaluate<TContext>(
+  evaluate<TContext>(
     name: string,
     rules: readonly Rule<TContext>[],
     context: TContext,
   ): Promise<RuleResult> {
-    // Checked before the loop, not derived from a post-loop fallback
-    // indexing the last evaluated result -- an empty list has no last
-    // element, so this must be an independent branch, not a special case
-    // of the one below.
-    if (rules.length === 0) {
-      return new RuleResult(name, this.#vacuousResult, { subResults: [] });
-    }
-
-    const soFar: RuleResult[] = [];
-    for (const rule of rules) {
-      const latest = await rule.evaluate(context);
-      soFar.push(latest);
-      const early = this.#decider(latest, soFar, rules.length);
-      if (early !== undefined) {
-        // Generic default, correct for a custom decider with no simpler
-        // shortcut available: decided with items still unevaluated ->
-        // just the one sub-result that flipped it; decided only once
-        // every item has been seen -> all of them. Provably wrong for
-        // ShortCircuitEvaluator specifically, which overrides this below
-        // using the one extra fact (its own stopOn) a fully generic
-        // decider doesn't have access to -- see ShortCircuitEvaluator.evaluate.
-        const decidedByIndices =
-          soFar.length === rules.length ? soFar.map((_, index) => index) : [soFar.length - 1];
-        return new RuleResult(name, early, { subResults: soFar, decidedByIndices });
-      }
-    }
-    // Non-null: `rules.length === 0` already returned above, so the loop
-    // ran at least once and `soFar` is never empty here.
-    const lastEvaluated = soFar[soFar.length - 1]!;
-    const final = this.#decider(lastEvaluated, soFar, rules.length);
-    return new RuleResult(name, final ?? this.#vacuousResult, {
-      subResults: soFar,
-      decidedByIndices: soFar.map((_, index) => index),
-    });
+    return evaluateSteps(this.#decider, this.#vacuousResult, genericResult, name, rules, context);
   }
+}
+
+/**
+ * Builds a composite's result from what its sequential loop produced: the
+ * sub-results, in order, the verdict, and how many sub-rules there were.
+ */
+type ResultBuilder = (
+  name: string,
+  soFar: readonly RuleResult[],
+  passed: boolean,
+  total: number,
+) => RuleResult;
+
+/**
+ * The one sequential loop behind {@link SequentialEvaluator} and
+ * {@link ShortCircuitEvaluator}: evaluates `rules` in order until `decider`
+ * decides or the list is exhausted, then hands what ran to `build`, so each
+ * evaluator builds its result once, inside this one async function.
+ */
+async function evaluateSteps<TContext>(
+  decider: StepDecider,
+  vacuousResult: boolean,
+  build: ResultBuilder,
+  name: string,
+  rules: readonly Rule<TContext>[],
+  context: TContext,
+): Promise<RuleResult> {
+  // Checked before the loop, not derived from a post-loop fallback
+  // indexing the last evaluated result -- an empty list has no last
+  // element, so this must be an independent branch, not a special case
+  // of the one below.
+  if (rules.length === 0) {
+    return build(name, [], vacuousResult, 0);
+  }
+
+  const soFar: RuleResult[] = [];
+  for (const rule of rules) {
+    const latest = await rule.evaluate(context);
+    soFar.push(latest);
+    const early = decider(latest, soFar, rules.length);
+    if (early !== undefined) {
+      return build(name, soFar, early, rules.length);
+    }
+  }
+  // Non-null: `rules.length === 0` already returned above, so the loop
+  // ran at least once and `soFar` is never empty here.
+  const lastEvaluated = soFar[soFar.length - 1]!;
+  return build(name, soFar, decider(lastEvaluated, soFar, rules.length) ?? vacuousResult, rules.length);
+}
+
+/**
+ * {@link SequentialEvaluator}'s result. Generic default, correct for a custom
+ * decider with no simpler shortcut available: decided with items still
+ * unevaluated -> just the one sub-result that flipped it; decided only once
+ * every item has been seen (or there was nothing to see) -> all of them.
+ * Provably wrong for ShortCircuitEvaluator specifically, which builds its
+ * own result using the one extra fact (its own stopOn) a fully generic
+ * decider doesn't have access to.
+ */
+function genericResult(
+  name: string,
+  soFar: readonly RuleResult[],
+  passed: boolean,
+  total: number,
+): RuleResult {
+  const decidedByIndices = soFar.length < total ? [soFar.length - 1] : allIndices(soFar.length);
+  return new RuleResult(name, passed, { subResults: soFar, decidedByIndices });
+}
+
+/** Every position from 0 to `count - 1`, in order. */
+function allIndices(count: number): number[] {
+  const indices: number[] = [];
+  for (let index = 0; index < count; index++) indices.push(index);
+  return indices;
 }
 
 /**
@@ -277,8 +318,9 @@ export class SequentialEvaluator {
  * type exists unless they need more than this covers.
  */
 export class ShortCircuitEvaluator {
-  readonly #inner: SequentialEvaluator;
+  readonly #decider: StepDecider;
   readonly #stopOn: boolean;
+  readonly #build: ResultBuilder;
 
   /**
    * @param stopOn - The sub-result `passed` value that ends evaluation
@@ -294,14 +336,20 @@ export class ShortCircuitEvaluator {
    */
   constructor(stopOn: boolean) {
     this.#stopOn = stopOn;
-    this.#inner = new SequentialEvaluator(
-      (latest, soFar, total) => {
-        if (latest.passed === stopOn) return stopOn;
-        if (soFar.length === total) return !stopOn;
-        return undefined;
-      },
-      !stopOn,
-    );
+    this.#decider = (latest, soFar, total) => {
+      if (latest.passed === stopOn) return stopOn;
+      if (soFar.length === total) return !stopOn;
+      return undefined;
+    };
+    // The trigger was found if and only if the last evaluated sub-result's
+    // own `passed` equals `stopOn`, regardless of where in the list it
+    // landed; otherwise every evaluated child (none, when vacuous) explains it.
+    this.#build = (name, soFar, passed) => {
+      const total = soFar.length;
+      const triggered = total > 0 && soFar[total - 1]!.passed === stopOn;
+      const decidedByIndices = triggered ? [total - 1] : allIndices(total);
+      return new RuleResult(name, passed, { subResults: soFar, decidedByIndices });
+    };
   }
 
   /**
@@ -318,24 +366,12 @@ export class ShortCircuitEvaluator {
    * evaluated sub-result's own `passed` equals `stopOn`, regardless of
    * where in the list it landed.
    */
-  async evaluate<TContext>(
+  evaluate<TContext>(
     name: string,
     rules: readonly Rule<TContext>[],
     context: TContext,
   ): Promise<RuleResult> {
-    const result = await this.#inner.evaluate(name, rules, context);
-    const total = result.subResults.length;
-    const last = total > 0 ? result.subResults[total - 1] : undefined;
-    const triggered = last !== undefined && last.passed === this.#stopOn;
-    const decidedByIndices = triggered ? [total - 1] : result.subResults.map((_, index) => index);
-    // Constructed, not spread: a spread of a `RuleResult` produces a plain
-    // object, which is neither frozen nor a `RuleResult`.
-    return new RuleResult(result.ruleName, result.passed, {
-      detail: result.detail,
-      data: result.data,
-      subResults: result.subResults,
-      decidedByIndices,
-    });
+    return evaluateSteps(this.#decider, !this.#stopOn, this.#build, name, rules, context);
   }
 }
 

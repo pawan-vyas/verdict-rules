@@ -11,6 +11,16 @@ than that convention's bracketed, dated one.
 
 Tagged `dart-vX.Y.Z`.
 
+## Unreleased
+
+- **Less work per evaluation, with the public API and every result
+  unchanged.** `SequentialEvaluator` and `ShortCircuitEvaluator` share one
+  sequential loop that builds each result once, inside one async function:
+  `ShortCircuitEvaluator` no longer awaits a second evaluator and rebuilds its
+  result. `RuleResult` checks its deciding indices without building a list
+  unless one is out of range. A throwing predicate still fails the returned
+  future, never throws synchronously.
+
 ## 0.4.0
 
 - **The `marketplace_eligibility` example reads its policy thresholds from

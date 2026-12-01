@@ -85,6 +85,19 @@ class TestResultsOwnTheirChildren:
         with pytest.raises(IndexError, match="parent"):
             RuleResult(rule_name="parent", passed=False, sub_results=(child,), decided_by_indices=(1,))
 
+    def test_the_error_names_every_offending_index_and_the_child_count(self) -> None:
+        """More than one bad index, a negative one, and one equal to the
+        count: the message names exactly those, not the valid ones, so
+        whoever hits it does not have to find them again."""
+        children = (RuleResult(rule_name="a", passed=False), RuleResult(rule_name="b", passed=False))
+
+        with pytest.raises(IndexError) as raised:
+            RuleResult(rule_name="parent", passed=False, sub_results=children, decided_by_indices=(-1, 0, 1, 2))
+
+        assert str(raised.value) == (
+            "decided_by_indices [-1, 2] out of range for 2 sub_results on rule 'parent'"
+        )
+
     def test_decided_by_cannot_disagree_with_sub_results(self) -> None:
         """`decided_by` is derived, so there is no second stored collection
         that could drift out of step with the children it names."""
