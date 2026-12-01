@@ -17,7 +17,7 @@ runtime. ``Rule[dict[str, Any]]`` is the dict-context spelling; the bare
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Awaitable, Callable, Generic, Protocol, Sequence, TypeAlias, TypeVar, runtime_checkable
 
 from verdict.result import RuleResult
@@ -256,41 +256,67 @@ class SequentialEvaluator(Generic[TContext]):
             with ``sub_results`` holding every sub-result gathered before
             stopping.
         """
-        # Checked before the loop, not derived from a post-loop fallback
-        # indexing the last evaluated result -- an empty list has no last
-        # element, so this must be an independent branch, not a special
-        # case of the one below.
-        if not rules:
-            return RuleResult(rule_name=name, passed=self._vacuous_result, sub_results=())
-
-        so_far: list[RuleResult] = []
-        for rule in rules:
-            latest = await rule.evaluate(context)
-            so_far.append(latest)
-            early = self._decider(latest, so_far, len(rules))
-            if early is not None:
-                # Generic default, correct for a custom decider with no
-                # simpler shortcut: decided with items still unevaluated
-                # -> just the one that flipped it; decided only once
-                # everything was seen -> all of them. Provably wrong for
-                # ShortCircuitEvaluator specifically, which overrides this
-                # below using the one extra fact (stop_on) that a fully
-                # generic decider doesn't have access to.
-                decided = range(len(so_far)) if len(so_far) == len(rules) else (len(so_far) - 1,)
-                return RuleResult(
-                    rule_name=name,
-                    passed=early,
-                    sub_results=tuple(so_far),
-                    decided_by_indices=tuple(decided),
-                )
-        final = self._decider(so_far[-1], so_far, len(rules))
-        passed = final if final is not None else self._vacuous_result
-        return RuleResult(
-            rule_name=name,
-            passed=passed,
-            sub_results=tuple(so_far),
-            decided_by_indices=tuple(range(len(so_far))),
+        return await _evaluate_steps(
+            self._decider, self._vacuous_result, _generic_result, name, rules, context
         )
+
+
+_ResultBuilder: TypeAlias = Callable[[str, Sequence[RuleResult], bool, int], RuleResult]
+"""Builds a composite's result from what its sequential loop produced: its
+name, the sub-results in order, the verdict, and how many sub-rules there
+were."""
+
+
+async def _evaluate_steps(
+    decider: StepDecider,
+    vacuous_result: bool,
+    build: _ResultBuilder,
+    name: str,
+    rules: Sequence[Rule[TContext]],
+    context: TContext,
+) -> RuleResult:
+    """The one sequential loop behind :class:`SequentialEvaluator` and
+    :class:`ShortCircuitEvaluator`.
+
+    Evaluates ``rules`` in order until ``decider`` decides or the list is
+    exhausted, then hands what ran to ``build``, so each evaluator builds its
+    result once.
+    """
+    # Checked before the loop, not derived from a post-loop fallback
+    # indexing the last evaluated result -- an empty list has no last
+    # element, so this must be an independent branch, not a special
+    # case of the one below.
+    if not rules:
+        return build(name, (), vacuous_result, 0)
+
+    so_far: list[RuleResult] = []
+    for rule in rules:
+        latest = await rule.evaluate(context)
+        so_far.append(latest)
+        early = decider(latest, so_far, len(rules))
+        if early is not None:
+            return build(name, so_far, early, len(rules))
+    final = decider(so_far[-1], so_far, len(rules))
+    return build(name, so_far, final if final is not None else vacuous_result, len(rules))
+
+
+def _generic_result(name: str, so_far: Sequence[RuleResult], passed: bool, total: int) -> RuleResult:
+    """:class:`SequentialEvaluator`'s result.
+
+    Generic default, correct for a custom decider with no simpler shortcut:
+    decided with items still unevaluated -> just the one that flipped it;
+    decided only once everything was seen (or there was nothing to see) ->
+    all of them. Provably wrong for :class:`ShortCircuitEvaluator`
+    specifically, which builds its own result using the one extra fact
+    (``stop_on``) that a fully generic decider doesn't have access to.
+    """
+    decided = (len(so_far) - 1,) if len(so_far) < total else tuple(range(len(so_far)))
+    return RuleResult(
+        rule_name=name,
+        passed=passed,
+        sub_results=tuple(so_far),
+        decided_by_indices=decided,
+    )
 
 
 class ShortCircuitEvaluator(Generic[TContext]):
@@ -329,9 +355,7 @@ class ShortCircuitEvaluator(Generic[TContext]):
             return None
 
         self._stop_on = stop_on
-        self._inner: SequentialEvaluator[TContext] = SequentialEvaluator(
-            decider=decider, vacuous_result=not stop_on
-        )
+        self._decider: StepDecider = decider
 
     async def evaluate(
         self, name: str, rules: Sequence[Rule[TContext]], context: TContext
@@ -347,12 +371,25 @@ class ShortCircuitEvaluator(Generic[TContext]):
         ``len(sub_results) == total`` exactly like a genuine full pass
         does. ``stop_on`` is the one extra fact that tells them apart.
         """
-        result = await self._inner.evaluate(name, rules, context)
-        total = len(result.sub_results)
-        last = result.sub_results[-1] if total else None
-        triggered = last is not None and last.passed == self._stop_on
-        decided = (total - 1,) if triggered else range(total)
-        return replace(result, decided_by_indices=tuple(decided))
+        return await _evaluate_steps(
+            self._decider, not self._stop_on, self._result, name, rules, context
+        )
+
+    def _result(self, name: str, so_far: Sequence[RuleResult], passed: bool, total: int) -> RuleResult:
+        """This evaluator's result, built once from what the loop produced.
+
+        The trigger was found if and only if the last evaluated sub-result's
+        own ``passed`` equals ``stop_on``, regardless of where it landed;
+        otherwise every evaluated child (none, when vacuous) explains the
+        verdict.
+        """
+        triggered = bool(so_far) and so_far[-1].passed == self._stop_on
+        return RuleResult(
+            rule_name=name,
+            passed=passed,
+            sub_results=tuple(so_far),
+            decided_by_indices=(len(so_far) - 1,) if triggered else tuple(range(len(so_far))),
+        )
 
 
 class AndRule(Generic[TContext]):
