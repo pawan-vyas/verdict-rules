@@ -256,11 +256,13 @@ class TestIntrospection:
 
 
 class TestConstruction:
-    def test_duplicate_names_last_one_wins_in_by_name_lookup(self) -> None:
+    async def test_duplicate_names_last_one_wins_in_by_name_lookup(self) -> None:
         first = _pass("a")
         second = _fail("a")
         engine = RulesEngine([first, second])
-        assert engine._by_name["a"] is second
+        result = await engine.run_named("a", {})
+        assert result.passed is False
+        assert engine.rule_names == ("a",)
 
 
 class TestExceptionPropagation:

@@ -91,6 +91,13 @@ async function.
   it evaluated: never padded to the full sub-rule list, never flattened
   into the parent. `leaves`/`failing_leaves` walk that tree for you, and
   `decided_by` names which sub-results explain a result's own verdict.
+- **A synchronous family for checks that never wait.** `SyncFunctionRule`
+  wraps a plain (non-`async`) predicate; `SyncAndRule`/`SyncOrRule`/
+  `SyncNotRule` and `SyncRulesEngine` evaluate with `evaluate_sync()` and
+  the `*_sync` run modes, returning results directly with no event loop
+  and the same results the asynchronous rules return. Each is also a
+  `Rule`, so it fits any asynchronous composite; an asynchronous rule in a
+  synchronous one is a pyright error.
 - **Zero runtime dependencies.**
 
 ## Where to go next

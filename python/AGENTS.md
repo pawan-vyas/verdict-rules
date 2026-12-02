@@ -37,6 +37,16 @@ Python-specific conventions for this directory. See the repo-root
   `decided_by_indices` stores the positions of the children explaining the
   verdict; `decided_by`, `leaves` and `failing_leaves` are derived from
   those two.
+- **Synchronous rules are their own types.** `SyncRule` is a
+  `Protocol` extending `Rule` with `evaluate_sync(context) -> RuleResult`;
+  `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`, `SyncNotRule` and
+  `SyncRulesEngine` accept only it, and each evaluator has `evaluate_sync`
+  beside `evaluate`. Under pyright strict an asynchronous rule there does
+  not type-check (`tests/typecheck/`); without a checker it raises
+  `AttributeError` when reached. A synchronous rule's `evaluate` is a
+  coroutine returning `evaluate_sync()`'s result. Never call
+  `asyncio.run(rule.evaluate(...))` per decision when the tree can be
+  synchronous.
 
 ## Layout
 

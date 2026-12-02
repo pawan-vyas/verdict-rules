@@ -9,16 +9,27 @@
 > the run itself is
 > [`../../scripts/run_mutation_python.sh`](../../scripts/run_mutation_python.sh).
 
-## Score: 272/272 killed (100%), no survivors
+## Score: 462/462 killed (100%), no survivors
 
 mutmut 3.8.0, against `python/packages/verdict-rules/src/verdict/`:
 
 | Module | Mutants | Survivors |
 | :-- | --: | --: |
-| `rule.py` | 188 | 0 |
-| `engine.py` | 41 | 0 |
+| `rule.py` | 266 | 0 |
+| `sync_rule.py` | 108 | 0 |
+| `engine.py` | 45 | 0 |
 | `result.py` | 43 | 0 |
 | `__init__.py` | 0 | -- |
+
+The first run with the synchronous family left ten survivors, all real
+gaps the new tests then closed: six on `_evaluate_steps_sync`'s
+post-exhaustion decider call and its fallback (no test had a decider that
+answers only on that final call, or that reads the final call's
+arguments), two on `SyncOrRule.evaluate`/`SyncNotRule.evaluate` passing
+the context through (every asynchronous-form test had used
+context-independent rules), one on closing a coroutine an `async`
+predicate returned (the test had only checked the `TypeError`, not that
+the coroutine ended closed), and the matching `evaluate_sync` argument.
 
 `rm -rf python/packages/verdict-rules/mutants/` before re-running after a
 source change. A stale cache reports against code that no longer exists and
