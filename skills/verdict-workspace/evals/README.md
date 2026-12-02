@@ -104,6 +104,7 @@ Each of the four language targets carries the same core set, and
 | `absence-versus-emptiness` | all four languages | an unknown rule name is not an empty rule set; collapsing the two hides a typo as a policy outcome |
 | `employee-bonus-eligibility` | all four languages | a second domain, to check the pattern transfers rather than being memorised |
 | `custom-composite-reporting-its-decision` | all four languages | a custom composite built on the shared evaluator, reporting which children explain its own verdict |
+| `synchronous-decision-without-blocking` | `csharp/` | a decision whose checks never wait, on a synchronous code path: built from the synchronous family and evaluated with `Evaluate`, never by blocking on `EvaluateAsync` with `.Result` |
 | `which-result-view-to-read` | `cross-language/` | choosing between the recursive failing view, the flat leaf enumeration, and the one-level decided-by view |
 | `serializing-a-result` | `cross-language/` | encoding a result with the language's own serializer, with the derived views absent and `data` the caller's problem |
 | `walking-a-rule-tree` | `cross-language/` | inspecting what a decision was built from before running it, by testing for the composite contract rather than switching on concrete composite types |
@@ -118,7 +119,7 @@ numbers its own directory and some carry a language-native eval the others
 have no counterpart for. `eval_name` is the identity; the number is
 positional, exactly as the ids are.
 
-Three evals are language-native by design, with no counterpart elsewhere:
+Four evals are language-native by design, with no counterpart elsewhere:
 
 - `js/05-cdn-conditional-ui` — the one scenario with no `package.json` at
   all: a plain HTML page loading `verdict-rules` from a CDN, no build
@@ -151,6 +152,15 @@ Three evals are language-native by design, with no counterpart elsewhere:
   anything is an equally good outcome; inventing a shape that violates
   the shared-`TContext` guarantee, or fetching from `main`, are the
   failures this eval looks for.
+- `csharp/08-synchronous-decision-without-blocking` — the subtle mistake
+  the synchronous rule family opens: reaching a synchronous answer by
+  blocking on the asynchronous form (`EvaluateAsync(...).Result`,
+  `GetAwaiter().GetResult()`), which compiles, returns the right boolean
+  and can deadlock under a synchronization context. C# carries it because
+  that is where blocking is both tempting and dangerous; the guidance is
+  the same in every language (`asyncio.run` per call in Python). Its
+  manifest is a variant pinned to 0.4.2, the first version with the
+  synchronous family.
 
 **Not covered, and known**: that a fetch actually happens over the real
 network, against a real released tag. Measuring that needs network

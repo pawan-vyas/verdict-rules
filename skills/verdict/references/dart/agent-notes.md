@@ -137,6 +137,35 @@ Your own composite `implements CompositeRule<TContext>` — it is an
 `abstract interface class`, like `Rule`, so you implement it and never extend
 it. `subRules` is what was *built*; the result views are what *ran*.
 
+## Synchronous rules
+
+```dart
+SyncRule<T>                                  // a Rule<T> with RuleResult evaluateSync(T context)
+SyncFunctionRule<T>(name, predicate, {group}) // predicate: PredicateOutcome Function(T), not async
+SyncAndRule<T>(name, rules, {group})          // rules: List<SyncRule<T>>
+SyncOrRule<T>(name, rules, {group})
+SyncNotRule<T>(name, rule, {group})
+evaluator.evaluateSync(name, rules, context)  // on SequentialEvaluator and ShortCircuitEvaluator
+
+final engine = SyncRulesEngine<T>(rules);     // runAllSync, runNamedSync, tryRunNamedSync,
+                                              // runGroupSync, tryRunGroupSync
+```
+
+```dart
+final adult = SyncFunctionRule<Context>('adult', (ctx) => PredicateOutcome((ctx['age'] as int) >= 18));
+final RuleResult verdict = SyncAndRule<Context>('eligible', [adult]).evaluateSync({'age': 21});
+```
+
+Every `Sync*` rule is also a `Rule`: it fits an `AndRule` beside
+`FunctionRule`s, and `await rule.evaluate(ctx)` returns what `evaluateSync`
+returns. A `Rule<T>` where a `SyncRule<T>` is required is a compile error,
+and so is an `async` predicate for `SyncFunctionRule`.
+
+Your own synchronous rule `implements SyncRule<T>`: `evaluateSync`, and
+`Future<RuleResult> evaluate(T context) async => evaluateSync(context);` —
+the `async` turns a throw into a failed future, so the asynchronous form
+never throws at the call.
+
 ## Which run mode
 
 | Need | Reach for |
