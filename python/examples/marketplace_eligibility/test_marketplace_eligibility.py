@@ -17,8 +17,11 @@ import pytest
 
 from marketplace_eligibility import (
     build_buyer_check,
+    build_buyer_check_sync,
     build_compliance_catalog,
+    build_compliance_catalog_sync,
     build_seller_check,
+    build_seller_check_sync,
     buyer_context,
     load_buyers,
     load_compliance_events,
@@ -132,10 +135,61 @@ class TestComplianceCatalogIsDictContextAndHeterogeneous:
 
         catalog = build_compliance_catalog()
         extended = RulesEngine(
-            [*(catalog._rules), FunctionRule("weekend_flag", _weekend_flag)]  # type: ignore[attr-defined]
+            [*(catalog._index.rules), FunctionRule("weekend_flag", _weekend_flag)]  # type: ignore[attr-defined]
         )
         result = await extended.run_named("weekend_flag", {"is_weekend": True})
         assert result.passed is True
+
+
+class TestSynchronousBuildMatchesTheFixture:
+    """The shared fixture a second time, through the synchronous build:
+    every expectation holds, and every result equals the asynchronous
+    build's, field by field."""
+
+    @pytest.mark.parametrize("seller_id", list(_SELLERS.keys()))
+    async def test_seller_side(self, seller_id: str) -> None:
+        row = _SELLERS[seller_id]
+        context = seller_context(seller_id, row)
+        listing_eligible, seller_verified = build_seller_check_sync(seller_id)
+        async_listing, async_verified = build_seller_check(seller_id)
+
+        assert seller_verified.evaluate_sync(context).passed == row["expected"]["seller_verified"]
+        assert listing_eligible.evaluate_sync(context).passed == row["expected"]["listing_eligible"]
+        assert listing_eligible.evaluate_sync(context) == await async_listing.evaluate(context)
+        assert seller_verified.evaluate_sync(context) == await async_verified.evaluate(context)
+
+    @pytest.mark.parametrize("buyer_id", list(_BUYERS.keys()))
+    async def test_buyer_side(self, buyer_id: str) -> None:
+        row = _BUYERS[buyer_id]
+        context = buyer_context(buyer_id, row)
+        purchase_eligible, buyer_verified = build_buyer_check_sync(buyer_id)
+        async_purchase, async_verified = build_buyer_check(buyer_id)
+
+        assert buyer_verified.evaluate_sync(context).passed == row["expected"]["buyer_verified"]
+        assert purchase_eligible.evaluate_sync(context).passed == row["expected"]["purchase_eligible"]
+        assert purchase_eligible.evaluate_sync(context) == await async_purchase.evaluate(context)
+        assert buyer_verified.evaluate_sync(context) == await async_verified.evaluate(context)
+
+    @pytest.mark.parametrize("event_id", list(_EVENTS.keys()))
+    async def test_compliance_catalog(self, event_id: str) -> None:
+        row = _EVENTS[event_id]
+        catalog = build_compliance_catalog_sync()
+        async_catalog = build_compliance_catalog()
+
+        assert catalog.rule_names == async_catalog.rule_names
+        for flag in catalog.rule_names:
+            assert catalog.run_named_sync(flag, row).passed == row["expected"][flag], f"{event_id}/{flag}"
+        assert catalog.run_all_sync(row) == await async_catalog.run_all(row)
+
+    async def test_a_synchronous_rule_fits_the_asynchronous_composite(self) -> None:
+        from verdict import AndRule
+
+        _, seller_verified = build_seller_check_sync("seller_alice")
+        listing, _ = build_seller_check("seller_alice")
+        context = seller_context("seller_alice", _SELLERS["seller_alice"])
+        mixed = AndRule("listing_eligible", [seller_verified, *listing.sub_rules[1:]])
+
+        assert await mixed.evaluate(context) == await listing.evaluate(context)
 
 
 def test_data_files_actually_loaded() -> None:

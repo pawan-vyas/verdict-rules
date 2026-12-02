@@ -29,3 +29,12 @@ export 'src/rule.dart'
         SequentialEvaluator,
         ShortCircuitEvaluator,
         StepDecider;
+export 'src/sync_rule.dart'
+    show
+        SyncAndRule,
+        SyncFunctionRule,
+        SyncNotRule,
+        SyncOrRule,
+        SyncRule,
+        SyncRulePredicate,
+        SyncRulesEngine;

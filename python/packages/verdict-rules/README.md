@@ -91,16 +91,23 @@ async function.
   it evaluated: never padded to the full sub-rule list, never flattened
   into the parent. `leaves`/`failing_leaves` walk that tree for you, and
   `decided_by` names which sub-results explain a result's own verdict.
+- **A synchronous family for checks that never wait.** `SyncFunctionRule`
+  wraps a plain (non-`async`) predicate; `SyncAndRule`/`SyncOrRule`/
+  `SyncNotRule` and `SyncRulesEngine` evaluate with `evaluate_sync()` and
+  the `*_sync` run modes, returning results directly with no event loop
+  and the same results the asynchronous rules return. Each is also a
+  `Rule`, so it fits any asynchronous composite; an asynchronous rule in a
+  synchronous one is a pyright error, and a `TypeError` at run time.
 - **Zero runtime dependencies.**
 
 ## Where to go next
 
 | Doc | For |
 | --- | --- |
-| [`docs/quickstart.md`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/python/packages/verdict-rules/docs/quickstart.md) | The quickstart — core concepts and a full worked example |
-| [`docs/architecture/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/docs/architecture/README.md) | Why it's shaped this way, in depth — type structure, the execution model |
-| [`docs/extending/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/docs/extending/README.md) | Building on top of it from your own code, with no changes here |
-| [`docs/maintenance/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/docs/maintenance/README.md) | Changing this package itself |
-| [`docs/testing/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/docs/testing/README.md) | How the test suite is organized, and what a change needs to prove |
-| [`fixtures/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/fixtures/README.md) | The two worked scenarios — each one's problem, design, and the cross-language data contract every port reproduces |
-| [`examples/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.1/python/examples/README.md) | Full, tested mini-projects behind the fixtures — real code, real tests, real docs |
+| [`docs/quickstart.md`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/python/packages/verdict-rules/docs/quickstart.md) | The quickstart — core concepts and a full worked example |
+| [`docs/architecture/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/docs/architecture/README.md) | Why it's shaped this way, in depth — type structure, the execution model |
+| [`docs/extending/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/docs/extending/README.md) | Building on top of it from your own code, with no changes here |
+| [`docs/maintenance/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/docs/maintenance/README.md) | Changing this package itself |
+| [`docs/testing/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/docs/testing/README.md) | How the test suite is organized, and what a change needs to prove |
+| [`fixtures/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/fixtures/README.md) | The two worked scenarios — each one's problem, design, and the cross-language data contract every port reproduces |
+| [`examples/`](https://github.com/pawan-vyas/verdict-rules/blob/python-v0.4.2/python/examples/README.md) | Full, tested mini-projects behind the fixtures — real code, real tests, real docs |

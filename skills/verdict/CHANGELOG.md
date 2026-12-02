@@ -6,6 +6,20 @@ Release history for the verdict AI-agent skill. Format follows
 This versions **the guidance**, not any language's API, so it moves on its own
 cadence — see `docs/maintenance/releases/verdict-agent-skill.md`. Tagged `skill-vX.Y.Z`.
 
+## [0.9.0] - 2026-12-02
+
+- **The synchronous rule family.** `SKILL.md` states the guarantee — every
+  built-in rule and the engine have a `Sync` sibling returning the same
+  results directly, a synchronous rule fits any asynchronous composite,
+  and an asynchronous rule in a synchronous one is a type error — and when
+  to choose the family: every check only reads its context. It names the
+  trap this opens: blocking on the asynchronous form (`.Result`,
+  `GetAwaiter().GetResult()`, `asyncio.run` per call) instead of building
+  the tree from synchronous rules. It states the two-form contract a
+  consumer's own synchronous rule owes. Each language's notes carry the
+  API and the spelling of that contract.
+- **The registry-version example names the current release, 0.4.2.**
+
 ## [0.8.2] - 2026-12-02
 
 - **The registry-version example names the current release, 0.4.1.** The 0.4.1 packages evaluate with fewer

@@ -21,6 +21,12 @@ from verdict import (
     RuleResult,
     RulesEngine,
     SequentialEvaluator,
+    SyncAndRule,
+    SyncFunctionRule,
+    SyncOrRule,
+    SyncRule,
+    SyncRulePredicate,
+    SyncRulesEngine,
 )
 
 _HERE = Path(__file__).parent
@@ -262,6 +268,125 @@ def build_graduation_check(
         AtLeastNRule("elective_requirement", elective_rules, minimum=elective_minimum),
         FunctionRule("cgpa_met", cgpa_met),
         FunctionRule("attendance_met", attendance_met),
+    ])
+    return engine, graduates
+
+
+# --- The same verdict, synchronously -------------------------------------------
+#
+# Every check here only reads its context, so the whole decision also builds
+# from the synchronous family: plain predicates, SyncFunctionRule,
+# SyncAndRule/SyncOrRule, a synchronous at-least-N composite over
+# SequentialEvaluator.evaluate_sync, and SyncRulesEngine -- evaluated with no
+# event loop. The test suite runs the shared fixture through both builds and
+# requires identical results.
+
+
+class SyncAtLeastNRule:
+    """The synchronous :class:`AtLeastNRule`: the same decider, over
+    ``SequentialEvaluator.evaluate_sync``.
+
+    Both forms agree, as every synchronous rule's must: ``evaluate`` returns
+    what ``evaluate_sync`` returns.
+    """
+
+    def __init__(
+        self, name: str, rules: list[SyncRule[dict[str, Any]]], minimum: int, group: str | None = None
+    ) -> None:
+        self.name = name
+        self.group = group
+        self._rules = rules
+        self._minimum = minimum
+        # The same decider AtLeastNRule builds, so the two cannot drift.
+        self._evaluator: SequentialEvaluator[dict[str, Any]] = AtLeastNRule(name, [], minimum)._evaluator
+
+    def evaluate_sync(self, context: dict[str, Any]) -> RuleResult:
+        result = self._evaluator.evaluate_sync(self.name, self._rules, context)
+        passed_count = sum(1 for r in result.sub_results if r.passed)
+        return replace(
+            result,
+            detail=f"{passed_count} of {len(self._rules)} passed, needed {self._minimum}",
+        )
+
+    async def evaluate(self, context: dict[str, Any]) -> RuleResult:
+        return self.evaluate_sync(context)
+
+
+def _written_check(policy: SubjectPolicy) -> SyncRulePredicate[dict[str, Any]]:
+    def check(context: dict[str, Any]) -> PredicateOutcome:
+        pct = context["scores"][policy.subject_id]["written_pct"]
+        return PredicateOutcome(passed=pct >= policy.written_min_pct, detail=f"{pct} vs {policy.written_min_pct}")
+    return check
+
+
+def _practical_check(policy: SubjectPolicy) -> SyncRulePredicate[dict[str, Any]]:
+    def check(context: dict[str, Any]) -> PredicateOutcome:
+        pct = context["scores"][policy.subject_id]["practical_pct"]
+        return PredicateOutcome(passed=pct >= policy.practical_min_pct, detail=f"{pct} vs {policy.practical_min_pct}")
+    return check
+
+
+def _exemption_check(policy: SubjectPolicy) -> SyncRulePredicate[dict[str, Any]]:
+    def check(context: dict[str, Any]) -> PredicateOutcome:
+        return PredicateOutcome(passed=context["scores"][policy.subject_id].get("has_exemption", False))
+    return check
+
+
+def _vocational_subject_rule_sync(policy: SubjectPolicy, sid: str, group: str) -> SyncRule[dict[str, Any]]:
+    return SyncAndRule(sid, [
+        SyncFunctionRule(f"{sid}:written", _written_check(policy)),
+        SyncFunctionRule(f"{sid}:practical", _practical_check(policy)),
+    ], group=group)
+
+
+def _language_subject_rule_sync(policy: SubjectPolicy, sid: str, group: str) -> SyncRule[dict[str, Any]]:
+    if policy.exemption_allowed:
+        return SyncOrRule(sid, [
+            SyncFunctionRule(f"{sid}:written", _written_check(policy)),
+            SyncFunctionRule(f"{sid}:exemption", _exemption_check(policy)),
+        ], group=group)
+    return SyncFunctionRule(sid, _written_check(policy), group=group)
+
+
+def _academic_subject_rule_sync(policy: SubjectPolicy, sid: str, group: str) -> SyncRule[dict[str, Any]]:
+    return SyncFunctionRule(sid, _written_check(policy), group=group)
+
+
+_SYNC_SUBJECT_RULE_BUILDERS: dict[str, Callable[[SubjectPolicy, str, str], SyncRule[dict[str, Any]]]] = {
+    "vocational": _vocational_subject_rule_sync,
+    "language": _language_subject_rule_sync,
+    "academic": _academic_subject_rule_sync,
+}
+
+
+def rule_for_subject_sync(policy: SubjectPolicy) -> SyncRule[dict[str, Any]]:
+    """The synchronous :func:`rule_for_subject`: the same shape per subject type.
+
+    Raises:
+        ValueError: `policy.subject_type` isn't one of the known types.
+    """
+    builder = _SYNC_SUBJECT_RULE_BUILDERS.get(policy.subject_type)
+    if builder is None:
+        raise ValueError(f"unknown subject_type {policy.subject_type!r} for subject {policy.subject_id!r}")
+    return builder(policy, policy.subject_id, "elective" if policy.is_elective else "core")
+
+
+def build_graduation_check_sync(
+    policies: list[SubjectPolicy], elective_minimum: int
+) -> tuple[SyncRulesEngine[dict[str, Any]], SyncAndRule[dict[str, Any]]]:
+    """The synchronous :func:`build_graduation_check`: the same engine and
+    composite, from synchronous rules."""
+    subject_rules = [rule_for_subject_sync(p) for p in policies]
+    engine = SyncRulesEngine(subject_rules)
+
+    core_rules = [r for r in subject_rules if r.group == "core"]
+    elective_rules = [r for r in subject_rules if r.group == "elective"]
+
+    graduates: SyncAndRule[dict[str, Any]] = SyncAndRule("graduates", [
+        SyncAndRule("all_core_subjects_pass", core_rules),
+        SyncAtLeastNRule("elective_requirement", elective_rules, minimum=elective_minimum),
+        SyncFunctionRule("cgpa_met", lambda c: PredicateOutcome(passed=c["cgpa"] >= c["cgpa_floor"])),
+        SyncFunctionRule("attendance_met", lambda c: PredicateOutcome(passed=c["attendance_pct"] >= c["attendance_floor"])),
     ])
     return engine, graduates
 

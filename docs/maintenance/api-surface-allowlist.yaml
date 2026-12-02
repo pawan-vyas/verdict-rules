@@ -113,3 +113,17 @@
     languages on the Rule row; the other three extractors report an
     interface's own declarations only, so nothing equivalent appears for
     them. A tool artifact, not surface this package chose to add.
+
+- symbol: { csharp: SyncRulePredicate.Invoke }
+  reason: >
+    Every C# delegate type automatically exposes Invoke as part of the
+    delegate pattern itself, the same artifact RulePredicate.Invoke above
+    records -- not a member this package chose to add.
+
+- symbol: { dart: "SyncRule.evaluate,SyncRule.group,SyncRule.name" }
+  reason: >
+    Dart alone reports these, for the same reason as CompositeRule's three
+    above: SyncRule extends Rule, and dart_apitool lists an interface's
+    inherited members as members of the interface itself. The concepts
+    Rule.name/Rule.group/Rule.evaluate already cover them in all four
+    languages. A tool artifact, not surface this package chose to add.

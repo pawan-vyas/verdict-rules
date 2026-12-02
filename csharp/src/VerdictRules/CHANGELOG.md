@@ -12,6 +12,29 @@ Tagged `csharp-vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-02
+
+### Added
+
+- **A synchronous rule family, for checks that never wait.**
+  `SyncRulePredicate<TContext>` (context in, `PredicateOutcome` out, no
+  token), `ISyncRule<TContext> : IRule<TContext>` with
+  `RuleResult Evaluate(TContext)`, and `SyncFunctionRule<TContext>`,
+  `SyncAndRule<TContext>`, `SyncOrRule<TContext>`, `SyncNotRule<TContext>`
+  and `SyncRulesEngine<TContext>` (`RunAll`, `RunNamed`, `TryRunNamed`,
+  `RunGroup`, `TryRunGroup`), each with a dictionary-context twin (`ISyncRule`,
+  `SyncRulePredicate`, `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`,
+  `SyncNotRule`, `SyncRulesEngine`). `SequentialEvaluator<TContext>` and
+  `ShortCircuitEvaluator<TContext>` gain
+  `Evaluate(string, IReadOnlyList<ISyncRule<TContext>>, TContext)`. The
+  synchronous forms return the same results, order, short-circuit, vacuous
+  results and exceptions (unwrapped) as the asynchronous ones. A synchronous
+  rule is also an `IRule`, so it fits every existing composite and engine,
+  and its `EvaluateAsync` checks the token once and returns a completed,
+  faulted or cancelled task, never throwing at the call; an `IRule` in a
+  synchronous position is a compile error. Nothing existing changed: no
+  signature, no result, no behaviour.
+
 ## [0.4.1] - 2026-12-02
 
 ### Changed

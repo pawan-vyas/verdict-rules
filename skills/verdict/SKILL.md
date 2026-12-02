@@ -100,6 +100,13 @@ passes its own tests while being silently incorrect:
   reordered. A leaf's name is the one its author chose.
 - **A predicate's exception is never caught.** It propagates uncaught,
   same as calling that code directly.
+- **The synchronous family returns the same results, and only ever holds
+  synchronous rules.** Every built-in rule and the engine have a `Sync`
+  sibling (`SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`, `SyncNotRule`,
+  `SyncRulesEngine`) and each evaluator a synchronous member, returning a
+  result directly — equal field by field to the asynchronous form. A
+  synchronous rule is also a rule, so it fits any asynchronous composite;
+  an asynchronous rule in a synchronous one is a type error.
 
 ## Step 3 — reach for extending, don't force-fit
 
@@ -120,6 +127,34 @@ stop rule instead of hand-writing an evaluation loop; the language page of
 read one that matches, or use the same structural fit to write a new,
 unnamed pattern when none of them do.
 
+## When nothing waits — the synchronous family
+
+The synchronous family ships in every SDK from version 0.4.2; on an
+earlier version only the asynchronous family exists. When every check in
+a decision only reads its context (no I/O, no call
+that returns a task, promise, future or coroutine), build it from the
+synchronous family and call the synchronous member: `Evaluate` (C#),
+`evaluateSync` (TypeScript, Dart), `evaluate_sync` (Python), and the
+engine's synchronous run modes. When some checks wait, keep the
+asynchronous composite and write the checks that do not wait as
+synchronous rules anyway — they fit inside it.
+
+- **Never block on the asynchronous form to get a synchronous answer**:
+  not `.Result` or `GetAwaiter().GetResult()` in C#, not `asyncio.run()`
+  around each evaluation in Python. It allocates what the synchronous
+  family removes, and in C# can deadlock under a synchronization
+  context. If the tree is synchronous, build it from `Sync*` rules.
+- **Your own synchronous rule implements both forms**, and owes two
+  things: both return equal results, and the asynchronous form never
+  throws at the call — an exception becomes a faulted task, rejected
+  promise, failed future or raising coroutine. A custom synchronous
+  composite calls an evaluator's synchronous member, the same way an
+  asynchronous one composes the evaluator.
+- **The checker is the guard.** An asynchronous rule passed where a
+  synchronous one is required fails to compile or type-check; do not add a
+  run-time check for pending results. Each language's notes give the
+  spelling.
+
 ## Where to look next
 
 `references/REPOSITORY-MAP.md` names what else exists in the source
@@ -139,9 +174,9 @@ in:
   use. Read them in place. This is the most reliable case and has no
   resolution step to get wrong: the code and the documentation beside it
   cannot disagree.
-- **A registry version** (`verdict-rules==0.4.1`, a `PackageReference`) —
+- **A registry version** (`verdict-rules==0.4.2`, a `PackageReference`) —
   repository tags are `<language>-v<version>`, for example
-  `python-v0.4.1`. Read at the tag matching that version.
+  `python-v0.4.2`. Read at the tag matching that version.
 - **A git ref** (a commit SHA, a branch) — read at that same ref; file
   contents resolve at a SHA exactly as they do at a tag.
 - **Nothing resolvable** — say so and read nothing, rather than falling

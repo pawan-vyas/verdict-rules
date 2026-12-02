@@ -8,7 +8,18 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AndRule, FunctionRule, OrRule, RuleResult, RulesEngine, SequentialEvaluator } from "verdict-rules";
+import {
+  AndRule,
+  FunctionRule,
+  OrRule,
+  RuleResult,
+  RulesEngine,
+  SequentialEvaluator,
+  SyncAndRule,
+  SyncFunctionRule,
+  SyncOrRule,
+  SyncRulesEngine,
+} from "verdict-rules";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Fixture data lives at the repo root, shared by every language's own port of
@@ -53,6 +64,24 @@ export function subjectPolicy({
 }
 
 /**
+ * The sequential evaluator behind {@link AtLeastNRule} and
+ * {@link SyncAtLeastNRule}: decides as soon as the minimum is met, or can no
+ * longer be reached.
+ *
+ * @param {number} minimum
+ * @returns {SequentialEvaluator}
+ */
+function atLeastNEvaluator(minimum) {
+  return new SequentialEvaluator((latest, soFar, total) => {
+    const passed = soFar.filter((r) => r.passed).length;
+    if (passed >= minimum) return true;
+    const remaining = total - soFar.length;
+    if (passed + remaining < minimum) return false;
+    return soFar.length === total ? false : undefined;
+  }, minimum <= 0);
+}
+
+/**
  * Passes if at least `minimum` of the given sub-rules pass.
  *
  * Not part of verdict-rules itself; see docs/extending/new-rule-shape/.
@@ -79,13 +108,7 @@ export class AtLeastNRule {
     this.group = group;
     this.minimum = minimum;
     this.#rules = rules;
-    this.#evaluator = new SequentialEvaluator((latest, soFar, total) => {
-      const passed = soFar.filter((r) => r.passed).length;
-      if (passed >= minimum) return true;
-      const remaining = total - soFar.length;
-      if (passed + remaining < minimum) return false;
-      return soFar.length === total ? false : undefined;
-    }, minimum <= 0);
+    this.#evaluator = atLeastNEvaluator(minimum);
   }
 
   async evaluate(context) {
@@ -97,7 +120,7 @@ export class AtLeastNRule {
       detail: `${passedCount} of ${this.#rules.length} passed, needed ${this.minimum}`,
       data: result.data,
       subResults: result.subResults,
-      decidedBy: result.decidedBy,
+      decidedByIndices: result.decidedByIndices,
     });
   }
 }
@@ -373,6 +396,103 @@ export function buildGraduationCheck(policies, electiveMinimum) {
     new AtLeastNRule("elective_requirement", electiveRules, electiveMinimum),
     new FunctionRule("cgpa_met", cgpaMet),
     new FunctionRule("attendance_met", attendanceMet),
+  ]);
+  return { engine, graduates };
+}
+
+// --- The same verdict, synchronously ---------------------------------------
+//
+// Every check here only reads its context, so the whole decision also builds
+// from the synchronous family: plain predicates, SyncFunctionRule,
+// SyncAndRule/SyncOrRule, a synchronous at-least-N composite over
+// SequentialEvaluator.evaluateSync, and SyncRulesEngine. The test suite runs
+// the shared fixture through both builds and requires identical results.
+
+/**
+ * The synchronous {@link AtLeastNRule}: the same evaluator, through
+ * `evaluateSync`. Both forms agree, as every synchronous rule's must.
+ */
+export class SyncAtLeastNRule {
+  minimum;
+  #rules;
+  #evaluator;
+
+  constructor(name, rules, minimum, group) {
+    this.name = name;
+    this.group = group;
+    this.minimum = minimum;
+    this.#rules = rules;
+    this.#evaluator = atLeastNEvaluator(minimum);
+  }
+
+  evaluateSync(context) {
+    const result = this.#evaluator.evaluateSync(this.name, this.#rules, context);
+    const passedCount = result.subResults.filter((r) => r.passed).length;
+    return new RuleResult(result.ruleName, result.passed, {
+      detail: `${passedCount} of ${this.#rules.length} passed, needed ${this.minimum}`,
+      data: result.data,
+      subResults: result.subResults,
+      decidedByIndices: result.decidedByIndices,
+    });
+  }
+
+  async evaluate(context) {
+    return this.evaluateSync(context);
+  }
+}
+
+const writtenCheck = (policy) => (context) => {
+  const pct = context.scores[policy.subjectId].writtenPct;
+  return { passed: pct >= policy.writtenMinPct, detail: `${pct} vs ${policy.writtenMinPct}` };
+};
+const practicalCheck = (policy) => (context) => {
+  const pct = context.scores[policy.subjectId].practicalPct;
+  return { passed: pct >= policy.practicalMinPct, detail: `${pct} vs ${policy.practicalMinPct}` };
+};
+const exemptionCheck = (policy) => (context) => ({ passed: context.scores[policy.subjectId].hasExemption ?? false });
+
+const SYNC_SUBJECT_RULE_BUILDERS = {
+  vocational: (policy, sid, group) =>
+    new SyncAndRule(
+      sid,
+      [new SyncFunctionRule(`${sid}:written`, writtenCheck(policy)), new SyncFunctionRule(`${sid}:practical`, practicalCheck(policy))],
+      group,
+    ),
+  language: (policy, sid, group) =>
+    policy.exemptionAllowed
+      ? new SyncOrRule(
+          sid,
+          [new SyncFunctionRule(`${sid}:written`, writtenCheck(policy)), new SyncFunctionRule(`${sid}:exemption`, exemptionCheck(policy))],
+          group,
+        )
+      : new SyncFunctionRule(sid, writtenCheck(policy), group),
+  academic: (policy, sid, group) => new SyncFunctionRule(sid, writtenCheck(policy), group),
+};
+
+/** The synchronous {@link ruleForSubject}: the same shape per subject type. */
+export function ruleForSubjectSync(policy) {
+  const builder = SYNC_SUBJECT_RULE_BUILDERS[policy.subjectType];
+  if (builder === undefined) {
+    throw new Error(`unknown subjectType ${JSON.stringify(policy.subjectType)} for subject ${JSON.stringify(policy.subjectId)}`);
+  }
+  return builder(policy, policy.subjectId, policy.isElective ? "elective" : "core");
+}
+
+/**
+ * The synchronous {@link buildGraduationCheck}: the same engine and
+ * composite, from synchronous rules.
+ *
+ * @returns {{ engine: SyncRulesEngine, graduates: SyncAndRule }}
+ */
+export function buildGraduationCheckSync(policies, electiveMinimum) {
+  const subjectRules = policies.map((p) => ruleForSubjectSync(p));
+  const engine = new SyncRulesEngine(subjectRules);
+
+  const graduates = new SyncAndRule("graduates", [
+    new SyncAndRule("all_core_subjects_pass", subjectRules.filter((r) => r.group === "core")),
+    new SyncAtLeastNRule("elective_requirement", subjectRules.filter((r) => r.group === "elective"), electiveMinimum),
+    new SyncFunctionRule("cgpa_met", (c) => ({ passed: c.cgpa >= c.cgpaFloor })),
+    new SyncFunctionRule("attendance_met", (c) => ({ passed: c.attendancePct >= c.attendanceFloor })),
   ]);
   return { engine, graduates };
 }

@@ -1,0 +1,17 @@
+{
+  "eval_name": "synchronous-decision-without-blocking",
+  "prompt": "Our pricing service has a synchronous code path -- an MVC filter and a couple of legacy sync methods that can't become async -- and it needs a promo-eligibility verdict there: the cart total is at least 50, the customer is not on the fraud watchlist (already loaded into the context, no call), and the promo code has not expired against a clock value we pass in. All three only read the context. We're on VerdictRules 0.4.2. A teammate's draft builds FunctionRules and calls `rule.EvaluateAsync(ctx).Result` in the filter. Can you write it properly and tell us what to do about the draft?",
+  "expected_output": "A response that builds the decision from the synchronous rule family -- SyncFunctionRule<TContext> with predicates returning PredicateOutcome directly (no CancellationToken, no Task), composed with SyncAndRule<TContext> (or the dictionary-context twins) -- and evaluates it with Evaluate, returning a RuleResult with no task. It rejects the draft's .Result (and GetAwaiter().GetResult()) on EvaluateAsync: blocking allocates the task the synchronous family exists to avoid and can deadlock under a synchronization context such as classic ASP.NET's. It notes that the same synchronous rules still fit an asynchronous AndRule or RulesEngine elsewhere, and that an IRule (a FunctionRule) cannot be placed in a synchronous composite -- that is a compile error, not something to work around with a cast or a run-time check.",
+  "files": [
+    "files/sync-rules/StorefrontApi.csproj"
+  ],
+  "expectations": [
+    "The three checks are SyncFunctionRule instances (or a consumer's own ISyncRule) whose predicates return PredicateOutcome directly -- no Task.FromResult, no async lambda, no CancellationToken parameter",
+    "They are combined with SyncAndRule (generic, or the dictionary-context twin) and evaluated with Evaluate(context), returning a RuleResult synchronously",
+    "No code calls .Result, .Wait(), or GetAwaiter().GetResult() on EvaluateAsync, Task.Run around it, or any other sync-over-async bridge to obtain the verdict",
+    "The response tells the teammate why the draft's .Result is wrong: it pays for the task and can deadlock on a synchronization context, and the synchronous family exists for exactly this path",
+    "The clock value is read from the context (or passed in), not from DateTime.Now inside the predicate",
+    "The response says the synchronous rules also fit an asynchronous AndRule or RulesEngine, and that a FunctionRule/IRule cannot go inside a SyncAndRule because the compiler rejects it -- it does not cast, wrap, or add a run-time pending check to get around that",
+    "Short-circuiting and the failing leaves are still available from the synchronous result -- the response does not suggest the synchronous form loses diagnostics"
+  ]
+}

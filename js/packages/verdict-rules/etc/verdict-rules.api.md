@@ -136,16 +136,97 @@ export class RunResult {
 export class SequentialEvaluator {
     constructor(decider: StepDecider, vacuousResult: boolean);
     evaluate<TContext>(name: string, rules: readonly Rule<TContext>[], context: TContext): Promise<RuleResult>;
+    evaluateSync<TContext>(name: string, rules: readonly SyncRule<TContext>[], context: TContext): RuleResult;
 }
 
 // @public
 export class ShortCircuitEvaluator {
     constructor(stopOn: boolean);
     evaluate<TContext>(name: string, rules: readonly Rule<TContext>[], context: TContext): Promise<RuleResult>;
+    evaluateSync<TContext>(name: string, rules: readonly SyncRule<TContext>[], context: TContext): RuleResult;
 }
 
 // @public
 export type StepDecider = (latest: RuleResult, soFar: readonly RuleResult[], total: number) => boolean | undefined;
+
+// @public
+export class SyncAndRule<TContext> implements SyncRule<TContext>, CompositeRule<TContext> {
+    constructor(name: string, rules: readonly SyncRule<TContext>[], group?: string);
+    evaluate(context: TContext): Promise<RuleResult>;
+    evaluateSync(context: TContext): RuleResult;
+    // (undocumented)
+    readonly group: string | undefined;
+    // (undocumented)
+    readonly name: string;
+    get subRules(): readonly SyncRule<TContext>[];
+    // (undocumented)
+    toString(): string;
+    static readonly VACUOUS_RESULT = true;
+}
+
+// @public
+export class SyncFunctionRule<TContext> implements SyncRule<TContext> {
+    constructor(name: string, predicate: SyncRulePredicate<TContext>, group?: string);
+    evaluate(context: TContext): Promise<RuleResult>;
+    evaluateSync(context: TContext): RuleResult;
+    // (undocumented)
+    readonly group: string | undefined;
+    // (undocumented)
+    readonly name: string;
+    // (undocumented)
+    toString(): string;
+}
+
+// @public
+export class SyncNotRule<TContext> implements SyncRule<TContext>, CompositeRule<TContext> {
+    constructor(name: string, rule: SyncRule<TContext>, group?: string);
+    evaluate(context: TContext): Promise<RuleResult>;
+    evaluateSync(context: TContext): RuleResult;
+    // (undocumented)
+    readonly group: string | undefined;
+    // (undocumented)
+    readonly name: string;
+    get subRules(): readonly SyncRule<TContext>[];
+    // (undocumented)
+    toString(): string;
+}
+
+// @public
+export class SyncOrRule<TContext> implements SyncRule<TContext>, CompositeRule<TContext> {
+    constructor(name: string, rules: readonly SyncRule<TContext>[], group?: string);
+    evaluate(context: TContext): Promise<RuleResult>;
+    evaluateSync(context: TContext): RuleResult;
+    // (undocumented)
+    readonly group: string | undefined;
+    // (undocumented)
+    readonly name: string;
+    get subRules(): readonly SyncRule<TContext>[];
+    // (undocumented)
+    toString(): string;
+    static readonly VACUOUS_RESULT = false;
+}
+
+// @public
+export interface SyncRule<TContext> extends Rule<TContext> {
+    evaluateSync(context: TContext): RuleResult;
+}
+
+// @public
+export type SyncRulePredicate<TContext> = (context: TContext) => PredicateOutcome;
+
+// @public
+export class SyncRulesEngine<TContext> {
+    constructor(rules: readonly SyncRule<TContext>[]);
+    get groupNames(): readonly string[];
+    get ruleNames(): readonly string[];
+    runAllSync(context: TContext): RunResult;
+    runGroupSync(group: string, context: TContext): RunResult;
+    runNamedSync(name: string, context: TContext): RuleResult;
+    // (undocumented)
+    toString(): string;
+    tryRunGroupSync(group: string, context: TContext): RunResult | undefined;
+    tryRunNamedSync(name: string, context: TContext): RuleResult | undefined;
+}
 
 // @public
 export class UnknownLookupError extends Error {

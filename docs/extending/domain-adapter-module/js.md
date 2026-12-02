@@ -92,6 +92,31 @@ the same property that lets a plain object satisfy `Rule` with no base
 class is what lets `SimpleRateLimiter` satisfy this adapter's own
 contract with no relationship to `VerdictRateLimiter` at all.
 
+## A synchronous rule in the same adapter
+
+A window whose count is already in the context needs nothing to wait for,
+so its rule can be synchronous. It is evaluated on its own with no
+promise, and it still sits inside an asynchronous composite beside a rule
+that does wait — see
+[`../synchronous-rules/`](../synchronous-rules/README.md):
+
+```ts
+import { AndRule, SyncFunctionRule } from "verdict-rules";
+
+const BURST_QUOTA = 10;
+
+const burst = new SyncFunctionRule("burst_under_quota", (ctx: Context): PredicateOutcome => {
+  const used = ctx.burst_used as number;
+  const status: RateLimitStatus = { window: "burst", used, quota: BURST_QUOTA };
+  return { passed: used < BURST_QUOTA, data: status };
+});
+console.log(burst.evaluateSync({ burst_used: 3 }).data); // { window: 'burst', used: 3, quota: 10 }
+
+const daily = new FunctionRule("daily_under_quota", async (ctx: Context) => ({ passed: (ctx.daily_used as number) < 1000 }));
+const gate = new AndRule("all_windows", [burst, daily]);
+console.log((await gate.evaluate({ burst_used: 3, daily_used: 120 })).passed); // true
+```
+
 ## Related
 
 - [`README.md`](README.md) — the language-agnostic scenario this page

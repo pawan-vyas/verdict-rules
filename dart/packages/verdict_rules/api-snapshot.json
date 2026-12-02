@@ -2,8 +2,8 @@
     "version": 3,
     "packageApi": {
         "packageName": "verdict_rules",
-        "packageVersion": "0.4.0",
-        "packagePath": "/var/folders/dt/_1vx47rj39b_yb9t0cgpk7880000gn/T/s84ZbR",
+        "packageVersion": "0.4.1",
+        "packagePath": "/var/folders/dt/_1vx47rj39b_yb9t0cgpk7880000gn/T/2NiwQa",
         "interfaceDeclarations": [
             {
                 "name": "RulesEngine",
@@ -317,9 +317,7 @@
                         "isWriteable": false
                     }
                 ],
-                "entryPoints": [
-                    "verdict_rules.dart"
-                ],
+                "entryPoints": [],
                 "relativePath": "lib/src/result.dart"
             },
             {
@@ -563,9 +561,7 @@
                         "isWriteable": false
                     }
                 ],
-                "entryPoints": [
-                    "verdict_rules.dart"
-                ],
+                "entryPoints": [],
                 "relativePath": "lib/src/result.dart"
             },
             {
@@ -986,6 +982,46 @@
                         "relativePath": "lib/src/rule.dart"
                     },
                     {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "rules",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "List<SyncRule<TContext>>",
+                                "relativePath": "lib/src/rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    },
+                    {
                         "returnTypeName": "SequentialEvaluator<TContext>",
                         "name": "new",
                         "isDeprecated": false,
@@ -1024,6 +1060,106 @@
                 "relativePath": "lib/src/rule.dart"
             },
             {
+                "name": "SyncRule",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isSealed": false,
+                "isRequired": true,
+                "typeParameterNames": [
+                    "TContext"
+                ],
+                "superTypeNames": [
+                    "Object",
+                    "Rule<TContext>"
+                ],
+                "executableDeclarations": [
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "SyncRule<TContext>",
+                        "name": "new",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [],
+                        "typeParameterNames": [],
+                        "type": "constructor",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "Future<RuleResult>",
+                        "name": "evaluate",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    }
+                ],
+                "fieldDeclarations": [
+                    {
+                        "typeName": "String",
+                        "name": "name",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String?",
+                        "name": "group",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    }
+                ],
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
+            },
+            {
                 "name": "ShortCircuitEvaluator",
                 "isDeprecated": false,
                 "isExperimental": false,
@@ -1058,6 +1194,46 @@
                                 "isDeprecated": false,
                                 "isExperimental": false,
                                 "typeName": "List<Rule<TContext>>",
+                                "relativePath": "lib/src/rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "rules",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "List<SyncRule<TContext>>",
                                 "relativePath": "lib/src/rule.dart"
                             },
                             {
@@ -1480,6 +1656,791 @@
                     "verdict_rules.dart"
                 ],
                 "relativePath": "lib/src/rule.dart"
+            },
+            {
+                "name": "SyncFunctionRule",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isSealed": false,
+                "isRequired": false,
+                "typeParameterNames": [
+                    "TContext"
+                ],
+                "superTypeNames": [
+                    "Object",
+                    "SyncRule<TContext>",
+                    "Rule<TContext>"
+                ],
+                "executableDeclarations": [
+                    {
+                        "returnTypeName": "SyncFunctionRule<TContext>",
+                        "name": "new",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "predicate",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "PredicateOutcome Function(TContext)",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": false,
+                                "isNamed": true,
+                                "name": "group",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String?",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "constructor",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "Future<RuleResult>",
+                        "name": "evaluate",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    }
+                ],
+                "fieldDeclarations": [
+                    {
+                        "typeName": "String",
+                        "name": "name",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String?",
+                        "name": "group",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    }
+                ],
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
+            },
+            {
+                "name": "SyncAndRule",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isSealed": false,
+                "isRequired": false,
+                "typeParameterNames": [
+                    "TContext"
+                ],
+                "superTypeNames": [
+                    "Object",
+                    "SyncRule<TContext>",
+                    "Rule<TContext>",
+                    "CompositeRule<TContext>"
+                ],
+                "executableDeclarations": [
+                    {
+                        "returnTypeName": "SyncAndRule<TContext>",
+                        "name": "new",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "rules",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "List<SyncRule<TContext>>",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": false,
+                                "isNamed": true,
+                                "name": "group",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String?",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "constructor",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "Future<RuleResult>",
+                        "name": "evaluate",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    }
+                ],
+                "fieldDeclarations": [
+                    {
+                        "typeName": "bool",
+                        "name": "vacuousResult",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": true,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "List<SyncRule<TContext>>",
+                        "name": "subRules",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String",
+                        "name": "name",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String?",
+                        "name": "group",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    }
+                ],
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
+            },
+            {
+                "name": "SyncOrRule",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isSealed": false,
+                "isRequired": false,
+                "typeParameterNames": [
+                    "TContext"
+                ],
+                "superTypeNames": [
+                    "Object",
+                    "SyncRule<TContext>",
+                    "Rule<TContext>",
+                    "CompositeRule<TContext>"
+                ],
+                "executableDeclarations": [
+                    {
+                        "returnTypeName": "SyncOrRule<TContext>",
+                        "name": "new",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "rules",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "List<SyncRule<TContext>>",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": false,
+                                "isNamed": true,
+                                "name": "group",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String?",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "constructor",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "Future<RuleResult>",
+                        "name": "evaluate",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    }
+                ],
+                "fieldDeclarations": [
+                    {
+                        "typeName": "bool",
+                        "name": "vacuousResult",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": true,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "List<SyncRule<TContext>>",
+                        "name": "subRules",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String",
+                        "name": "name",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String?",
+                        "name": "group",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    }
+                ],
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
+            },
+            {
+                "name": "SyncNotRule",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isSealed": false,
+                "isRequired": false,
+                "typeParameterNames": [
+                    "TContext"
+                ],
+                "superTypeNames": [
+                    "Object",
+                    "SyncRule<TContext>",
+                    "Rule<TContext>",
+                    "CompositeRule<TContext>"
+                ],
+                "executableDeclarations": [
+                    {
+                        "returnTypeName": "SyncNotRule<TContext>",
+                        "name": "new",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "rule",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "SyncRule<TContext>",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": false,
+                                "isNamed": true,
+                                "name": "group",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String?",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "constructor",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "evaluateSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "Future<RuleResult>",
+                        "name": "evaluate",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart"
+                    }
+                ],
+                "fieldDeclarations": [
+                    {
+                        "typeName": "List<SyncRule<TContext>>",
+                        "name": "subRules",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String",
+                        "name": "name",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "String?",
+                        "name": "group",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    }
+                ],
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
+            },
+            {
+                "name": "SyncRulesEngine",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isSealed": false,
+                "isRequired": false,
+                "typeParameterNames": [
+                    "TContext"
+                ],
+                "superTypeNames": [
+                    "Object"
+                ],
+                "executableDeclarations": [
+                    {
+                        "returnTypeName": "RunResult",
+                        "name": "runAllSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult?",
+                        "name": "tryRunNamedSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RuleResult",
+                        "name": "runNamedSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "name",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RunResult?",
+                        "name": "tryRunGroupSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "group",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "RunResult",
+                        "name": "runGroupSync",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "group",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "String",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            },
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "context",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "TContext",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "method",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    },
+                    {
+                        "returnTypeName": "SyncRulesEngine<TContext>",
+                        "name": "new",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "parameters": [
+                            {
+                                "isRequired": true,
+                                "isNamed": false,
+                                "name": "rules",
+                                "isDeprecated": false,
+                                "isExperimental": false,
+                                "typeName": "List<SyncRule<TContext>>",
+                                "relativePath": "lib/src/sync_rule.dart"
+                            }
+                        ],
+                        "typeParameterNames": [],
+                        "type": "constructor",
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart"
+                    }
+                ],
+                "fieldDeclarations": [
+                    {
+                        "typeName": "Iterable<String>",
+                        "name": "ruleNames",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    },
+                    {
+                        "typeName": "Iterable<String>",
+                        "name": "groupNames",
+                        "isDeprecated": false,
+                        "isExperimental": false,
+                        "isStatic": false,
+                        "entryPoints": [],
+                        "relativePath": "lib/src/sync_rule.dart",
+                        "isReadable": true,
+                        "isWriteable": false
+                    }
+                ],
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
             }
         ],
         "executableDeclarations": [],
@@ -1514,6 +2475,16 @@
                     "verdict_rules.dart"
                 ],
                 "relativePath": "lib/src/rule.dart"
+            },
+            {
+                "name": "SyncRulePredicate",
+                "aliasedTypeName": "PredicateOutcome Function(TContext)",
+                "isDeprecated": false,
+                "isExperimental": false,
+                "entryPoints": [
+                    "verdict_rules.dart"
+                ],
+                "relativePath": "lib/src/sync_rule.dart"
             }
         ],
         "semantics": [
@@ -1525,5 +2496,43 @@
         "minSdkVersion": "3.0.0",
         "packageDependencies": []
     },
-    "missingEntryPoints": []
+    "missingEntryPoints": [
+        {
+            "type": "interface",
+            "usages": [
+                "engine.dart::RulesEngine::runAll",
+                "engine.dart::RulesEngine::tryRunGroup",
+                "engine.dart::RulesEngine::runGroup",
+                "sync_rule.dart::SyncRulesEngine::runAllSync",
+                "sync_rule.dart::SyncRulesEngine::tryRunGroupSync",
+                "sync_rule.dart::SyncRulesEngine::runGroupSync"
+            ],
+            "name": "RunResult"
+        },
+        {
+            "type": "interface",
+            "usages": [
+                "result.dart::RunResult::results",
+                "result.dart::RuleResult::subResults",
+                "result.dart::RuleResult::decidedBy",
+                "result.dart::RuleResult::leaves",
+                "result.dart::RuleResult::failingLeaves",
+                "result.dart::RuleResult::new::subResults",
+                "result.dart::RunResult::leaves",
+                "result.dart::RunResult::failingLeaves",
+                "result.dart::RunResult::new::results",
+                "engine.dart::RulesEngine::tryRunNamed",
+                "engine.dart::RulesEngine::runNamed",
+                "rule.dart::Rule::evaluate",
+                "rule.dart::SequentialEvaluator::evaluate",
+                "sync_rule.dart::SyncRule::evaluateSync",
+                "rule.dart::SequentialEvaluator::evaluateSync",
+                "rule.dart::ShortCircuitEvaluator::evaluate",
+                "rule.dart::ShortCircuitEvaluator::evaluateSync",
+                "sync_rule.dart::SyncRulesEngine::tryRunNamedSync",
+                "sync_rule.dart::SyncRulesEngine::runNamedSync"
+            ],
+            "name": "RuleResult"
+        }
+    ]
 }

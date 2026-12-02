@@ -39,6 +39,14 @@ Read that first.
   **independent recursion, never a filter over `leaves`** — a passing result
   has none, even when a short-circuited branch failed on the way to that pass.
   An out-of-range index is rejected by the constructor with a `RangeError`.
+- **Synchronous rules are their own types.** `SyncRule<T>` extends
+  `Rule<T>` with `evaluateSync(context): RuleResult`; `SyncFunctionRule`,
+  `SyncAndRule`, `SyncOrRule`, `SyncNotRule` and `SyncRulesEngine` accept
+  only it, and each evaluator has `evaluateSync` beside `evaluate`. An
+  asynchronous rule there does not type-check (`test-types/sync-rule.ts`),
+  and from plain JavaScript the constructors and `evaluateSync` members
+  throw a `TypeError` before any rule runs. A synchronous rule's
+  `evaluate` is `async`, so a throw becomes a rejected promise.
 
 ## Layout
 

@@ -14,7 +14,7 @@ npm run build                  # tests import from dist/, not src/
 npm run test:coverage
 ```
 
-159 tests across 32 suites, 100% line/branch/function coverage via Node's
+217 tests across 41 suites, 100% line/branch/function coverage via Node's
 own test runner and `--experimental-test-coverage` — no external coverage
 tool. `npm test` imports from `dist/`, so a build is a prerequisite, unlike
 Python and Dart where the suite imports the source tree directly.
@@ -22,7 +22,7 @@ Python and Dart where the suite imports the source tree directly.
 Line coverage does not prove the contracts in [`README.md`](README.md) are
 enforced. The stronger measure is the survivor list in
 [`../maintenance/mutation-survivors-js.md`](../maintenance/mutation-survivors-js.md):
-238/243 mutants killed, every survivor proven equivalent.
+367/368 mutants detected, the one survivor proven equivalent.
 
 | File | Tests | Proves |
 | :-- | --: | :-- |
@@ -35,6 +35,7 @@ enforced. The stronger measure is the survivor list in
 | `js-idioms.test.js` | 11 | Structural typing on a bare object literal, and `UnknownLookupError`'s own shape |
 | `generics.test.js` | 8 | A typed, non-dict context through every primitive |
 | `serialization.test.js` | 7 | `JSON.stringify` output, and that size stays linear in depth |
+| `sync-rule.test.js` | 55 | The synchronous family in both forms, the run-time `TypeError` guard for a caller with no checker, `SyncRulesEngine`, and a differential suite against `FunctionRule` over all 128 leaf combinations |
 | `docs-cdn.test.js` | 2 | The CDN snippets in the documentation — not an engine test |
 
 **`rule.test.js` and `engine.test.js` are the portable contract suite** — the
@@ -173,6 +174,9 @@ graph LR
 | `failingLeaves` is an independent recursion | `RuleResult.failingLeaves` (`result.test.js`) |
 | `decidedBy` is one level, non-recursive | `decidedBy` (`composition.test.js`) |
 | Copy-on-construct, and a frozen instance | `immutability.test.js` |
+| The synchronous family returns what the asynchronous one returns | `differential: the synchronous family against FunctionRule over the same predicates` (`sync-rule.test.js`); `the synchronous build matches the fixture` in both examples |
+| An asynchronous rule in a synchronous tree does not type-check | `test-types/sync-rule.ts` (`@ts-expect-error`, checked by `npm run typecheck`) |
+| A synchronous rule's asynchronous form never throws at the call | `SyncFunctionRule` › `evaluate never throws at the call and rejects instead` (`sync-rule.test.js`) |
 | A result serializes, and size is linear in depth | `serialization.test.js` |
 
 Confirmed to actually bite, not just present: wrapping any of the four

@@ -121,6 +121,22 @@ tests that prove these:
   does not cover this — a frozen or sealed instance still points at a
   caller's mutable list. Prove it by mutating the original list after
   construction and re-reading.
+- **The synchronous family returns what the asynchronous one returns.**
+  Build each test tree twice over the same predicates — from the
+  synchronous family, and from the plain-predicate rule with each
+  predicate made asynchronous — and require equal results (verdict,
+  detail, data, sub-results, deciding positions) and the same evaluation
+  order, for every combination of leaf outcomes, in the synchronous form
+  and in the synchronous family's asynchronous form. Then prove the two
+  error shapes separately: the synchronous form throws a predicate's
+  exception at the call, and the asynchronous form never throws at the
+  call. A check that only compares verdicts misses a deciding-position or
+  ordering drift between the two loops.
+- **The type checker rejects an asynchronous rule in a synchronous
+  tree.** That direction is a compile-time guarantee, so it is proven by
+  running the language's own checker over samples that must fail —
+  every rejected shape, plus accepted shapes that must not — rather than
+  by a run-time test that could only observe a symptom.
 - **A result can leave the process.** Serialize one — including a deep,
   partly-failing tree — with the language's own standard serializer and
   assert it round-trips. A derived accessor that stores a reference to
@@ -156,6 +172,7 @@ idiom or implementation stays a language-local test, same as any other.
 | A change to `Rule`'s required attributes/signature | Re-run every real consumer's own test suite, not just this package's — see the consumer-impact checklist linked above |
 | A derived accessor on a result (a computed collection, a flattened view) | That the object graph stays acyclic — serialize a result built through that accessor's own path, don't just assert the value it returns. An accessor whose base case is "itself" is the shape that makes a result contain itself |
 | A new constructor parameter holding a collection | That it is copied, not aliased: mutate the caller's own collection after construction and assert nothing visible changed |
+| A synchronous sibling of an existing rule, evaluator member or run mode | Everything the asynchronous one proves, in both of its forms, **plus** a differential test against the asynchronous one over the same predicates, the asynchronous form never throwing at the call, and the checker's rejection of an asynchronous rule in its place |
 
 New tests live in whichever existing test file matches where the new
 code lives (per

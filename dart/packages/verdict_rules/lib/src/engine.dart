@@ -1,41 +1,70 @@
 import 'result.dart';
 import 'rule.dart';
 
-/// Holds a set of rules and answers questions about them.
+/// The rules an engine holds, in registration order, indexed by name and by
+/// group once at construction -- the one lookup path [RulesEngine] and
+/// `SyncRulesEngine` share. A later rule replaces an earlier one of the same
+/// name; a rule with no group, or an empty one, is in no group.
 ///
-/// The engine's run modes never short-circuit.
-class RulesEngine<TContext> {
-  final List<Rule<TContext>> _rules;
-  final Map<String, Rule<TContext>> _byName;
-  final Map<String, List<Rule<TContext>>> _byGroup;
+/// Internal: not exported from the package library.
+class RuleIndex<TRule extends Rule<Object?>> {
+  /// Every held rule, in registration order -- an unmodifiable copy.
+  final List<TRule> rules;
+  final Map<String, TRule> _byName;
+  final Map<String, List<TRule>> _byGroup;
 
-  RulesEngine(List<Rule<TContext>> rules)
-      : _rules = List.unmodifiable(rules),
+  RuleIndex(List<TRule> rules)
+      : rules = List.unmodifiable(rules),
         _byName = {for (final r in rules) r.name: r},
         _byGroup = _indexByGroup(rules);
 
-  static Map<String, List<Rule<TContext>>> _indexByGroup<TContext>(
-      List<Rule<TContext>> rules) {
-    final byGroup = <String, List<Rule<TContext>>>{};
+  static Map<String, List<R>> _indexByGroup<R extends Rule<Object?>>(
+      List<R> rules) {
+    final byGroup = <String, List<R>>{};
     for (final rule in rules) {
       final group = rule.group;
       if (group != null && group.isNotEmpty) {
-        byGroup.putIfAbsent(group, () => <Rule<TContext>>[]).add(rule);
+        byGroup.putIfAbsent(group, () => <R>[]).add(rule);
       }
     }
     return byGroup;
   }
 
-  /// Every rule name registered here, in registration order.
+  /// Every rule name, in registration order.
   Iterable<String> get ruleNames => _byName.keys;
 
   /// Every group label carried by at least one rule, in first-seen order.
   Iterable<String> get groupNames => _byGroup.keys;
 
+  /// How many groups there are.
+  int get groupCount => _byGroup.length;
+
+  /// The rule with this name, or null.
+  TRule? named(String name) => _byName[name];
+
+  /// The rules carrying this label, in registration order -- never empty --
+  /// or null.
+  List<TRule>? group(String group) => _byGroup[group];
+}
+
+/// Holds a set of rules and answers questions about them.
+///
+/// The engine's run modes never short-circuit.
+class RulesEngine<TContext> {
+  final RuleIndex<Rule<TContext>> _index;
+
+  RulesEngine(List<Rule<TContext>> rules) : _index = RuleIndex(rules);
+
+  /// Every rule name registered here, in registration order.
+  Iterable<String> get ruleNames => _index.ruleNames;
+
+  /// Every group label carried by at least one rule, in first-seen order.
+  Iterable<String> get groupNames => _index.groupNames;
+
   /// Evaluate every registered rule. Never short-circuits.
   Future<RunResult> runAll(TContext context) async {
     final results = <RuleResult>[];
-    for (final rule in _rules) {
+    for (final rule in _index.rules) {
       results.add(await rule.evaluate(context));
     }
     return RunResult(passed: results.every((r) => r.passed), results: results);
@@ -48,7 +77,7 @@ class RulesEngine<TContext> {
     String name,
     TContext context,
   ) async {
-    final rule = _byName[name];
+    final rule = _index.named(name);
     if (rule == null) return null;
     return rule.evaluate(context);
   }
@@ -71,8 +100,8 @@ class RulesEngine<TContext> {
     String group,
     TContext context,
   ) async {
-    final rules = _byGroup[group];
-    if (rules == null || rules.isEmpty) return null;
+    final rules = _index.group(group);
+    if (rules == null) return null;
     final results = <RuleResult>[];
     for (final rule in rules) {
       results.add(await rule.evaluate(context));
@@ -93,5 +122,5 @@ class RulesEngine<TContext> {
 
   @override
   String toString() =>
-      'RulesEngine — ${_rules.length} rule(s), ${_byGroup.length} group(s)';
+      'RulesEngine — ${_index.rules.length} rule(s), ${_index.groupCount} group(s)';
 }

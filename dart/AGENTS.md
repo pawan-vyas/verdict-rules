@@ -42,6 +42,14 @@ Read that first; this file only adds what is particular to this language.
   An out-of-range index is rejected by the constructor with an
   `ArgumentError`. `toJson()` emits the stored fields only — Dart alone needs
   it spelled out, since `jsonEncode` looks for a `toJson()` by convention.
+- **Synchronous rules are their own types.** `SyncRule<T>` is an
+  `abstract interface class` implementing `Rule<T>` with
+  `RuleResult evaluateSync(T context)`; `SyncFunctionRule`, `SyncAndRule`,
+  `SyncOrRule`, `SyncNotRule` and `SyncRulesEngine` accept only it, and
+  each evaluator has `evaluateSync` beside `evaluate`. A `Rule<T>` or an
+  `async` predicate there is a compile error
+  (`sync_rule_type_check_test.dart`). A synchronous rule's `evaluate` is
+  `async`, so a throw fails the future, never throws at the call.
 
 ## Be precise about structural typing
 

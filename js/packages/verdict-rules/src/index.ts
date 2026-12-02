@@ -23,3 +23,5 @@ export type { Context, RuleResultInit } from "./result.js";
 export { RuleResult, RunResult } from "./result.js";
 export { AndRule, FunctionRule, isCompositeRule, NotRule, OrRule, SequentialEvaluator, ShortCircuitEvaluator } from "./rule.js";
 export type { CompositeRule, PredicateOutcome, Rule, RulePredicate, StepDecider } from "./rule.js";
+export { SyncAndRule, SyncFunctionRule, SyncNotRule, SyncOrRule, SyncRulesEngine } from "./sync-rule.js";
+export type { SyncRule, SyncRulePredicate } from "./sync-rule.js";

@@ -13,6 +13,7 @@ pip install verdict-rules
 from verdict import (
     AndRule, CompositeRule, FunctionRule, NotRule, OrRule,
     PredicateOutcome, Rule, RuleResult, RulesEngine, RunResult,
+    SyncAndRule, SyncFunctionRule, SyncNotRule, SyncOrRule, SyncRule, SyncRulesEngine,
 )
 ```
 
@@ -121,6 +122,44 @@ def leaf_names(rule: Rule[TContext]) -> list[str]:
 Your own composite satisfies the protocol by having `sub_rules`; nothing to
 register. `sub_rules` is what was *built* — the result views are what *ran*,
 and they differ because a composite short-circuits.
+
+## Synchronous rules
+
+```python
+SyncRule[TContext]                        # Protocol: a Rule with evaluate_sync(context) -> RuleResult
+SyncFunctionRule(name, predicate, group=None)  # predicate: plain def (context) -> PredicateOutcome
+SyncAndRule(name, rules, group=None)      # rules: Sequence[SyncRule[TContext]]
+SyncOrRule(name, rules, group=None)
+SyncNotRule(name, rule, group=None)
+evaluator.evaluate_sync(name, rules, context)  # on SequentialEvaluator and ShortCircuitEvaluator
+
+engine = SyncRulesEngine(rules)           # run_all_sync, run_named_sync, try_run_named_sync,
+                                          # run_group_sync, try_run_group_sync
+```
+
+```python
+def adult(person: dict) -> PredicateOutcome:
+    return PredicateOutcome(passed=person["age"] >= 18)
+
+eligible = SyncAndRule("eligible", [SyncFunctionRule("adult", adult)])
+verdict = eligible.evaluate_sync({"age": 21})   # a RuleResult, no event loop
+```
+
+Every `Sync*` rule is also a `Rule`: it fits an `AndRule` beside
+`FunctionRule`s, and `await rule.evaluate(ctx)` returns what
+`evaluate_sync` returns. A `FunctionRule` in a `SyncAndRule` is a pyright
+error (no `evaluate_sync`); without a checker the constructor (or the
+evaluator's `evaluate_sync`) raises `TypeError` before any rule runs. An `async def` passed to `SyncFunctionRule` is rejected with
+the predicate-shape `TypeError`.
+
+Your own synchronous rule: `name`, `group`, `def evaluate_sync(self,
+context) -> RuleResult`, and `async def evaluate(self, context): return
+self.evaluate_sync(context)`. Never wrap `asyncio.run(rule.evaluate(...))`
+around each decision when the tree can be synchronous. The synchronous
+composites take `Sequence`, so a `list[SyncFunctionRule[T]]` is accepted;
+`AndRule` takes `list[Rule[T]]`, so a variable annotated
+`list[SyncRule[T]]` needs a `list[Rule[T]]` annotation to pass to it under
+pyright.
 
 ## Which run mode
 

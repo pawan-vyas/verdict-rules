@@ -198,6 +198,96 @@ The engine's own run-everything and run-by-group modes are different on
 purpose: they evaluate every rule unconditionally, with no
 short-circuiting at all — see the next section for why.
 
+## Synchronous rules
+
+Every evaluation above is asynchronous: a predicate returns a task,
+promise, future or coroutine, and so does every rule and composite above
+it. A predicate that only reads its context pays for that on every call,
+and a caller with no event loop cannot get a result without blocking.
+Every SDK therefore ships a second, **synchronous family** beside the
+first, added without changing any existing signature (the decision and
+its alternatives are in
+[`../design/0001-synchronous-predicates.md`](../design/0001-synchronous-predicates.md)):
+
+| Asynchronous | Synchronous sibling |
+| --- | --- |
+| The rule contract | A synchronous rule contract that **extends** it, adding one synchronous evaluate member |
+| The predicate type | A synchronous predicate type: context in, outcome out, nothing to wait for |
+| The plain-predicate rule, `AndRule`, `OrRule`, `NotRule` | `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`, `SyncNotRule` |
+| Each evaluator's evaluate | A synchronous evaluate member on the same evaluator |
+| The engine and its three run modes | `SyncRulesEngine`, the same three modes, synchronously |
+
+```mermaid
+graph LR
+    SyncLeaf["⚡ A synchronous rule"]
+    AsyncLeaf["⏳ An asynchronous rule"]
+    AsyncTree[["🔀 Asynchronous composite,<br/>evaluator or engine"]]
+    SyncTree[["⚡ Synchronous composite,<br/>evaluator member or engine"]]
+
+    %% Link 0: SyncLeaf -> AsyncTree
+    SyncLeaf -->|"[1]<br/>fits: it is also a rule"| AsyncTree
+    %% Link 1: AsyncLeaf -> AsyncTree
+    AsyncLeaf -->|"[2]<br/>fits, as today"| AsyncTree
+    %% Link 2: SyncLeaf -> SyncTree
+    SyncLeaf -->|"[3]<br/>fits"| SyncTree
+    %% Link 3: AsyncLeaf -> SyncTree
+    AsyncLeaf -->|"[4]<br/>does not type-check"| SyncTree
+
+    style SyncLeaf fill:#51CF66,stroke:#37B24D,stroke-width:2px,color:#000
+    style AsyncLeaf fill:#D0D0D0,stroke:#909090,stroke-width:2px,color:#000
+    style AsyncTree fill:#B47EFF,stroke:#9654E8,stroke-width:2px,color:#000
+    style SyncTree fill:#51CF66,stroke:#37B24D,stroke-width:2px,color:#000
+
+    %% Link Index:
+    %% 0: a synchronous rule is also a rule, so every asynchronous composite accepts it
+    %% 1: an asynchronous rule fits an asynchronous tree, unchanged
+    %% 2: a synchronous tree accepts synchronous rules
+    %% 3: an asynchronous rule in a synchronous tree is rejected by the type checker
+    linkStyle 0 stroke:#C9B3FF,stroke-width:2px
+    linkStyle 1 stroke:#E0E0E0,stroke-width:2px
+    linkStyle 2 stroke:#8CE99A,stroke-width:2px
+    linkStyle 3 stroke:#FF8787,stroke-width:2px
+```
+
+> **Reading the Diagram**:
+>
+> 1. **A synchronous rule is also a rule.** Its asynchronous evaluate
+>    returns its synchronous result as an already-completed task, so any
+>    existing composite, evaluator or engine accepts it unchanged.
+> 2. **An asynchronous rule keeps working everywhere it worked before.**
+> 3. **A synchronous tree accepts synchronous rules only**, so its result
+>    can be returned directly, never pending.
+> 4. **The reverse is a type error, not a run-time check.** A synchronous
+>    composite, evaluator member or engine accepts only the synchronous
+>    contract, so a tree that could be pending does not compile (C#,
+>    Dart) or type-check (TypeScript, Python under pyright). JavaScript
+>    and Python can run without a checker, so their synchronous composites,
+>    evaluator members and engines also throw a `TypeError` at
+>    construction or at the call, before any rule runs.
+
+**Same results, by construction.** For the same rules and context, the
+synchronous form returns a result equal field by field — verdict,
+detail, data, sub-results, deciding positions — to the asynchronous form
+of the same tree, and to the asynchronous composites over the same
+leaves. Each evaluator keeps one step decider and one result builder;
+only the loop that drives them exists twice, so order, short-circuiting
+and the vacuous result cannot drift between the two forms. Each SDK pins
+this with a differential suite over every combination of leaf outcomes,
+and runs both shared fixtures a second time through a synchronous build.
+
+**Errors.** A predicate that throws makes the synchronous form throw that
+exception at the call, unwrapped. The asynchronous form of a synchronous
+rule never throws at the call: the exception surfaces as a faulted task,
+rejected promise, failed future or raising coroutine, exactly as a
+plain-predicate rule's does. C#'s synchronous forms take no cancellation
+token; the asynchronous form of a synchronous rule checks its token once,
+before it evaluates.
+
+**A consumer's own synchronous rule** owes the same two-form contract:
+both forms return equal results, and the asynchronous form never throws
+at the call. See
+[`../extending/synchronous-rules/`](../extending/synchronous-rules/README.md).
+
 ## Inspecting a composite's own decision
 
 A composite's result carries three different, independent answers to
@@ -335,6 +425,8 @@ graph TB
 
 This same shape holds for every language's SDK — only the method names
 in each language's own table change; the decision tree itself does not.
+`SyncRulesEngine` offers the same three modes over synchronous rules,
+returning its results directly (see "Synchronous rules" above).
 
 The engine's own methods deliberately never short-circuit — that's what
 composing rules into a composite *before* handing them to the engine is

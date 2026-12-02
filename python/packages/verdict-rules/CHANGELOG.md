@@ -10,6 +10,28 @@ Tagged `python-vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-02
+
+### Added
+
+- **A synchronous rule family, for checks that never wait.**
+  `SyncRulePredicate` (`Callable[[TContext], PredicateOutcome]`), the
+  `SyncRule` protocol (a `Rule` with `evaluate_sync(context) -> RuleResult`),
+  and `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`, `SyncNotRule` and
+  `SyncRulesEngine` (`run_all_sync`, `run_named_sync`, `try_run_named_sync`,
+  `run_group_sync`, `try_run_group_sync`), in `verdict.sync_rule` and
+  exported from `verdict`. `SequentialEvaluator` and `ShortCircuitEvaluator`
+  gain `evaluate_sync(name, rules, context)`. The synchronous forms return
+  the same results, order, short-circuit, vacuous results and exceptions as
+  the asynchronous ones, with no event loop. A synchronous rule is also a
+  `Rule`, so it fits every existing composite and engine, and calling its
+  `evaluate` never raises. Under pyright strict an asynchronous rule in a
+  synchronous position does not type-check, and without a checker the
+  synchronous constructors and `evaluate_sync` members raise `TypeError`
+  before any rule runs; a coroutine returned by a
+  predicate is closed and rejected with the existing `TypeError`. Nothing
+  existing changed: no signature, no result, no behaviour.
+
 ## [0.4.1] - 2026-12-02
 
 ### Changed

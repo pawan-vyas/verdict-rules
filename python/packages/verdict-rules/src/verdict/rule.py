@@ -18,9 +18,12 @@ runtime. ``Rule[dict[str, Any]]`` is the dict-context spelling; the bare
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Generic, Protocol, Sequence, TypeAlias, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Awaitable, Callable, Generic, Protocol, Sequence, TypeAlias, TypeVar, runtime_checkable
 
 from verdict.result import RuleResult
+
+if TYPE_CHECKING:
+    from verdict.sync_rule import SyncRule
 
 TContext = TypeVar("TContext")
 
@@ -187,22 +190,53 @@ class FunctionRule(Generic[TContext]):
                 enough to silently "work" by accident if this weren't
                 checked explicitly.
         """
-        outcome = await self._predicate(context)
-        if not isinstance(outcome, PredicateOutcome):
-            raise TypeError(
-                f"FunctionRule {self.name!r}: predicate must return a PredicateOutcome, "
-                f"got {type(outcome).__name__!r} ({outcome!r}) instead"
-            )
-        return RuleResult(
-            rule_name=self.name,
-            passed=outcome.passed,
-            detail=outcome.detail,
-            data=outcome.data,
-        )
+        return _leaf_result(self.name, await self._predicate(context))
 
     def __repr__(self) -> str:
         suffix = f" ({self.group})" if self.group else ""
         return f'FunctionRule "{self.name}"{suffix}'
+
+
+def _leaf_result(rule_name: str, outcome: object) -> RuleResult:
+    """Build a leaf rule's result from what its predicate reported.
+
+    The one place :class:`FunctionRule` and
+    :class:`~verdict.sync_rule.SyncFunctionRule` check a predicate's return
+    value and own ``rule_name``.
+
+    Raises:
+        TypeError: ``outcome`` is not a :class:`PredicateOutcome`.
+    """
+    if not isinstance(outcome, PredicateOutcome):
+        raise TypeError(
+            f"FunctionRule {rule_name!r}: predicate must return a PredicateOutcome, "
+            f"got {type(outcome).__name__!r} ({outcome!r}) instead"
+        )
+    return RuleResult(
+        rule_name=rule_name,
+        passed=outcome.passed,
+        detail=outcome.detail,
+        data=outcome.data,
+    )
+
+
+def _require_sync_rules(rules: Sequence[Rule[TContext]], owner: str) -> None:
+    """Guard the synchronous members against a caller with no type checker.
+
+    Every rule in ``rules`` must have a callable ``evaluate_sync``. Raises
+    before any rule runs, so an asynchronous rule placed in a synchronous
+    composite, evaluator member or engine is reported at construction or at
+    the call, never midway through a tree.
+
+    Raises:
+        TypeError: A rule has no callable ``evaluate_sync``.
+    """
+    for rule in rules:
+        if not callable(getattr(rule, "evaluate_sync", None)):
+            raise TypeError(
+                f"{owner}: accepts only synchronous rules (a SyncRule with an evaluate_sync method); "
+                f"{rule.name!r} has no evaluate_sync"
+            )
 
 
 StepDecider: TypeAlias = Callable[[RuleResult, Sequence[RuleResult], int], bool | None]
@@ -260,6 +294,34 @@ class SequentialEvaluator(Generic[TContext]):
             self._decider, self._vacuous_result, _generic_result, name, rules, context
         )
 
+    def evaluate_sync(
+        self, name: str, rules: Sequence[SyncRule[TContext]], context: TContext
+    ) -> RuleResult:
+        """The synchronous form of :meth:`evaluate`, returning at once.
+
+        The same result, order, short-circuit and vacuous result, from the
+        same decider and the same result builder. An exception from a
+        sub-rule propagates from this call.
+
+        Args:
+            name: See :meth:`evaluate`.
+            rules: Synchronous sub-rules evaluated in order until
+                ``decider`` decides, or the list is exhausted.
+            context: See :meth:`Rule.evaluate`.
+
+        Returns:
+            The result :meth:`evaluate` returns for the same rules and
+            context.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``; raised
+                before any rule runs.
+        """
+        _require_sync_rules(rules, "SequentialEvaluator.evaluate_sync")
+        return _evaluate_steps_sync(
+            self._decider, self._vacuous_result, _generic_result, name, rules, context
+        )
+
 
 _ResultBuilder: TypeAlias = Callable[[str, Sequence[RuleResult], bool, int], RuleResult]
 """Builds a composite's result from what its sequential loop produced: its
@@ -292,6 +354,31 @@ async def _evaluate_steps(
     so_far: list[RuleResult] = []
     for rule in rules:
         latest = await rule.evaluate(context)
+        so_far.append(latest)
+        early = decider(latest, so_far, len(rules))
+        if early is not None:
+            return build(name, so_far, early, len(rules))
+    final = decider(so_far[-1], so_far, len(rules))
+    return build(name, so_far, final if final is not None else vacuous_result, len(rules))
+
+
+def _evaluate_steps_sync(
+    decider: StepDecider,
+    vacuous_result: bool,
+    build: _ResultBuilder,
+    name: str,
+    rules: Sequence[SyncRule[TContext]],
+    context: TContext,
+) -> RuleResult:
+    """The synchronous twin of :func:`_evaluate_steps`: the same loop, the
+    same decider and the same builder, over synchronous rules, without a
+    coroutine."""
+    if not rules:
+        return build(name, (), vacuous_result, 0)
+
+    so_far: list[RuleResult] = []
+    for rule in rules:
+        latest = rule.evaluate_sync(context)
         so_far.append(latest)
         early = decider(latest, so_far, len(rules))
         if early is not None:
@@ -372,6 +459,33 @@ class ShortCircuitEvaluator(Generic[TContext]):
         does. ``stop_on`` is the one extra fact that tells them apart.
         """
         return await _evaluate_steps(
+            self._decider, not self._stop_on, self._result, name, rules, context
+        )
+
+    def evaluate_sync(
+        self, name: str, rules: Sequence[SyncRule[TContext]], context: TContext
+    ) -> RuleResult:
+        """The synchronous form of :meth:`evaluate`, returning at once.
+
+        The same result, with ``decided_by`` recomputed from ``stop_on`` by
+        the same builder. An exception from a sub-rule propagates from this
+        call.
+
+        Args:
+            name: See :meth:`SequentialEvaluator.evaluate`.
+            rules: Synchronous sub-rules, evaluated in order.
+            context: See :meth:`Rule.evaluate`.
+
+        Returns:
+            The result :meth:`evaluate` returns for the same rules and
+            context.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``; raised
+                before any rule runs.
+        """
+        _require_sync_rules(rules, "ShortCircuitEvaluator.evaluate_sync")
+        return _evaluate_steps_sync(
             self._decider, not self._stop_on, self._result, name, rules, context
         )
 

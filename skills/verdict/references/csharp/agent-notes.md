@@ -148,6 +148,40 @@ a rule is never serialized. The non-generic arity implements
 contract reaches both. `SubRules` is what was *built*; the result views are
 what *ran*.
 
+## Synchronous rules
+
+```csharp
+ISyncRule<TContext> : IRule<TContext>          // RuleResult Evaluate(TContext context)
+new SyncFunctionRule<T>(name, predicate, group) // predicate: SyncRulePredicate<T> -- T => PredicateOutcome, no token
+new SyncAndRule<T>(name, rules, group)          // rules: IReadOnlyList<ISyncRule<T>>
+new SyncOrRule<T>(name, rules, group)
+new SyncNotRule<T>(name, rule, group)
+evaluator.Evaluate(name, rules, context)        // on SequentialEvaluator<T> and ShortCircuitEvaluator<T>
+
+var engine = new SyncRulesEngine<T>(rules);     // RunAll, RunNamed, TryRunNamed, RunGroup, TryRunGroup
+// Dictionary-context twins: ISyncRule, SyncRulePredicate, SyncFunctionRule, SyncAndRule,
+// SyncOrRule, SyncNotRule, SyncRulesEngine.
+```
+
+```csharp
+var adult = new SyncFunctionRule<int>("adult", age => new PredicateOutcome(age >= 18));
+RuleResult verdict = new SyncAndRule<int>("eligible", [adult]).Evaluate(21);
+```
+
+Every `Sync*` rule is also an `IRule`: it fits an `AndRule` beside
+`FunctionRule`s, and its `EvaluateAsync` returns `Evaluate`'s result as a
+completed task (cancelled when the token already is; faulted, never
+thrown, on an exception). An `IRule<T>` where an `ISyncRule<T>` is
+required is a compile error, and so is an `async` lambda as a
+`SyncRulePredicate<T>`. **Never** `.Result` or `.GetAwaiter().GetResult()`
+an `EvaluateAsync` to get a synchronous answer — build the tree from
+`Sync*` rules and call `Evaluate`.
+
+Your own synchronous rule implements `ISyncRule<T>`: `Evaluate`, and an
+`EvaluateAsync` that returns `Task.FromCanceled` for a cancelled token,
+`Task.FromResult(Evaluate(context))` otherwise, and `Task.FromException`
+if `Evaluate` throws.
+
 ## Which run mode
 
 | Need | Reach for |

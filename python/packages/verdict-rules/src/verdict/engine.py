@@ -3,10 +3,66 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Generic
+from typing import Generic, Protocol, Sequence, TypeVar
 
 from verdict.result import RuleResult, RunResult
 from verdict.rule import Rule, TContext
+
+
+class _Named(Protocol):
+    """What indexing a rule reads: its name and its group."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def group(self) -> str | None: ...
+
+
+TRule = TypeVar("TRule", bound=_Named)
+
+
+class _RuleIndex(Generic[TRule]):
+    """The rules an engine holds, in registration order, indexed by name and
+    by group once at construction — the one lookup path
+    :class:`RulesEngine` and :class:`~verdict.sync_rule.SyncRulesEngine`
+    share.
+
+    A later rule replaces an earlier one of the same name; a rule with no
+    group, or an empty one, is in no group.
+    """
+
+    def __init__(self, rules: Sequence[TRule]) -> None:
+        # Copied, not aliased. The name and group indexes below are
+        # snapshots taken here, so aliasing the list would leave an engine
+        # internally inconsistent: ``rule_names`` reporting what was
+        # registered while a run iterated whatever the caller's list held
+        # by then.
+        self.rules: tuple[TRule, ...] = tuple(rules)
+        self._by_name: dict[str, TRule] = {r.name: r for r in rules}
+        self._by_group: dict[str, list[TRule]] = defaultdict(list)
+        for rule in rules:
+            if rule.group:
+                self._by_group[rule.group].append(rule)
+
+    def named(self, name: str) -> TRule | None:
+        """The rule with this name, or ``None``."""
+        return self._by_name.get(name)
+
+    def group(self, group: str) -> list[TRule] | None:
+        """The rules carrying this label, in registration order — never
+        empty — or ``None``."""
+        return self._by_group.get(group)
+
+    @property
+    def rule_names(self) -> tuple[str, ...]:
+        """Every rule name, in registration order."""
+        return tuple(self._by_name)
+
+    @property
+    def group_names(self) -> tuple[str, ...]:
+        """Every group label carried by at least one rule."""
+        return tuple(self._by_group)
 
 
 class RulesEngine(Generic[TContext]):
@@ -25,17 +81,7 @@ class RulesEngine(Generic[TContext]):
                 within this list — a duplicate name shadows the earlier
                 one in :meth:`run_named`'s lookup.
         """
-        # Copied, not aliased. The name and group indexes below are already
-        # snapshots taken here, so aliasing this one left the engine
-        # internally inconsistent: ``rule_names`` reported what was
-        # registered while ``run_all`` iterated whatever the caller's list
-        # held by then.
-        self._rules = tuple(rules)
-        self._by_name: dict[str, Rule[TContext]] = {r.name: r for r in rules}
-        self._by_group: dict[str, list[Rule[TContext]]] = defaultdict(list)
-        for rule in rules:
-            if rule.group:
-                self._by_group[rule.group].append(rule)
+        self._index: _RuleIndex[Rule[TContext]] = _RuleIndex(rules)
 
     async def run_all(self, context: TContext) -> RunResult:
         """Evaluate every rule in this engine against ``context``.
@@ -50,7 +96,7 @@ class RulesEngine(Generic[TContext]):
             entry per rule, in the order the engine was constructed
             with.
         """
-        results = [await rule.evaluate(context) for rule in self._rules]
+        results = [await rule.evaluate(context) for rule in self._index.rules]
         return RunResult(passed=all(r.passed for r in results), results=results)
 
     async def try_run_named(self, name: str, context: TContext) -> RuleResult | None:
@@ -64,7 +110,7 @@ class RulesEngine(Generic[TContext]):
             That rule's own :class:`~verdict.result.RuleResult`, or ``None``
             if no rule carries this name.
         """
-        rule = self._by_name.get(name)
+        rule = self._index.named(name)
         if rule is None:
             return None
         return await rule.evaluate(context)
@@ -102,8 +148,8 @@ class RulesEngine(Generic[TContext]):
             A :class:`~verdict.result.RunResult` scoped to just this group,
             or ``None`` if no rule carries this label.
         """
-        rules = self._by_group.get(group)
-        if not rules:
+        rules = self._index.group(group)
+        if rules is None:
             return None
         results = [await rule.evaluate(context) for rule in rules]
         return RunResult(passed=all(r.passed for r in results), results=results)
@@ -133,12 +179,12 @@ class RulesEngine(Generic[TContext]):
     @property
     def rule_names(self) -> tuple[str, ...]:
         """Every rule name registered on this engine, in registration order."""
-        return tuple(self._by_name)
+        return self._index.rule_names
 
     @property
     def group_names(self) -> tuple[str, ...]:
         """Every group label carried by at least one rule on this engine."""
-        return tuple(self._by_group)
+        return self._index.group_names
 
     def __repr__(self) -> str:
-        return f"RulesEngine — {len(self._rules)} rule(s), {len(self._by_group)} group(s)"
+        return f"RulesEngine — {len(self._index.rules)} rule(s), {len(self._index.group_names)} group(s)"

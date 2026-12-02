@@ -13,14 +13,18 @@ cd python/packages/verdict-rules
 uv run pytest --cov=verdict --cov-report=term-missing
 ```
 
-158 tests, 100% line coverage of all four modules (`rule.py`,
-`engine.py`, `result.py`, `__init__.py`), around a tenth of a second.
+363 tests, 100% line coverage of all five modules (`rule.py`,
+`sync_rule.py`, `engine.py`, `result.py`, `__init__.py`), under a second.
 Line coverage does not prove the contracts in [`README.md`](README.md)
 are enforced — a test can execute every line and assert the wrong
 thing — so the survivor list in
 [`../maintenance/mutation-survivors-python.md`](../maintenance/mutation-survivors-python.md)
-is the stronger measure: 224/225 mutants killed, the one survivor proven
-equivalent.
+is the stronger measure: 505/505 mutants killed.
+
+The suite also runs pyright (a dev dependency, `pyright[nodejs]`, which
+bundles its own Node.js) in strict mode over
+`tests/typecheck/sync_rule_samples.py`, so the shapes the synchronous
+family must reject are checked on every run.
 
 | File | Tests | Proves |
 | :-- | --: | :-- |
@@ -32,6 +36,8 @@ equivalent.
 | `test_generics.py` | 17 | `TContext`'s Python-specific mechanics (erasure, subscription) |
 | `test_immutability.py` | 11 | Copy-on-construct for rules, results, and the engine |
 | `test_python_idioms.py` | 1 | Implicit truthiness against the result types |
+| `test_sync_rule.py` | 196 | The synchronous family in both forms, the run-time `TypeError` guard at every entry, `SyncRulesEngine`, and a differential suite against `FunctionRule` over all 128 leaf combinations |
+| `test_sync_rule_typecheck.py` | 1 | Runs pyright in strict mode over `typecheck/sync_rule_samples.py`: every rejected shape is still rejected, every accepted one still type-checks |
 
 **`test_rule.py` and `test_engine.py` are the portable contract suite —
 the reference every other language's own suite ports against 1:1.**
@@ -148,6 +154,9 @@ graph LR
 | A predicate returning a result-shaped object raises | `test_predicate_returning_a_rule_result_directly_raises_type_error`, `test_predicate_returning_the_wrong_type_raises_type_error` (`test_rule.py`) |
 | Copy-on-construct, every collection parameter | `test_immutability.py` |
 | A result round-trips through `json.dumps` | `TestSerialization` (`test_result.py`) |
+| The synchronous family returns what the asynchronous one returns | `TestDifferential` (`test_sync_rule.py`); `TestSynchronousBuildMatchesTheFixture` in both examples |
+| An asynchronous rule in a synchronous tree does not type-check | `test_pyright_rejects_exactly_the_marked_shapes` (`test_sync_rule_typecheck.py`) |
+| A synchronous rule's asynchronous form never raises at the call | `test_calling_evaluate_never_raises_and_awaiting_it_does` (`test_sync_rule.py`) |
 
 Confirmed to actually bite, not just present: wrapping `run_all`'s loop
 in a `try`/`except Exception: pass` makes the first exception test fail

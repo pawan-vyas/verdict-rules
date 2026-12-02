@@ -18,6 +18,8 @@ from graduation_verdict import (
     AtLeastNRule,
     SubjectPolicy,
     build_graduation_check,
+    build_graduation_check_sync,
+    rule_for_subject_sync,
     load_curriculum,
     load_students,
     rule_for_subject,
@@ -374,6 +376,63 @@ class TestVacuousTruthEdgeCases:
                 await engine.run_named(rule, student)
         if lookups["unknown_rule"]["try_run_named_returns_null"]:
             assert await engine.try_run_named(rule, student) is None, case_name
+
+
+class TestSynchronousBuildMatchesTheFixture:
+    """The shared fixture a second time, through the synchronous build: every
+    verdict the fixture states holds, and every result -- the composite, every
+    run mode, every lookup -- equals the asynchronous build's, field by field.
+    The asynchronous build is pinned to every fixture field above, so equality
+    pins the synchronous one to the same values."""
+
+    @staticmethod
+    async def _assert_same(policies: list[SubjectPolicy], minimum: int, student: dict, label: str) -> None:
+        engine, graduates = build_graduation_check(policies, minimum)
+        sync_engine, sync_graduates = build_graduation_check_sync(policies, minimum)
+
+        assert sync_graduates.evaluate_sync(student) == await graduates.evaluate(student), label
+        assert sync_graduates.evaluate_sync(student) == await sync_graduates.evaluate(student), label
+        assert sync_engine.run_all_sync(student) == await engine.run_all(student), label
+        assert sync_engine.rule_names == engine.rule_names, label
+        assert sync_engine.group_names == engine.group_names, label
+        for group in engine.group_names:
+            assert sync_engine.run_group_sync(group, student) == await engine.run_group(group, student), label
+        for name in engine.rule_names:
+            assert sync_engine.run_named_sync(name, student) == await engine.run_named(name, student), label
+        assert sync_engine.try_run_group_sync("no_such_group", student) is None
+        assert sync_engine.try_run_named_sync("NO_SUCH_RULE", student) is None
+        with pytest.raises(KeyError):
+            sync_engine.run_group_sync("no_such_group", student)
+        with pytest.raises(KeyError):
+            sync_engine.run_named_sync("NO_SUCH_RULE", student)
+
+    @pytest.mark.parametrize("student_id", list(_STUDENTS.keys()))
+    async def test_every_student(self, student_id: str) -> None:
+        context = _STUDENTS[student_id]
+        _, graduates = build_graduation_check_sync(_POLICIES, _ELECTIVE_MINIMUM)
+
+        result = graduates.evaluate_sync(context)
+
+        assert result.passed == context["expected"]["passed"], student_id
+        assert len(result.sub_results) == context["expected"]["rules_evaluated"], student_id
+        assert [leaf.rule_name for leaf in result.leaves] == context["expected"]["leaves"], student_id
+        await self._assert_same(_POLICIES, _ELECTIVE_MINIMUM, context, student_id)
+
+    @pytest.mark.parametrize("case_name", list(_EDGE_CASES.keys()))
+    async def test_every_edge_case(self, case_name: str) -> None:
+        case = _EDGE_CASES[case_name]
+        policies = [SubjectPolicy(**s) for s in case["curriculum"]["subjects"]]
+        minimum = case["curriculum"]["elective_minimum"]
+        _, graduates = build_graduation_check_sync(policies, minimum)
+
+        assert graduates.evaluate_sync(case["student"]).passed == case["expected"]["passed"], case_name
+        await self._assert_same(policies, minimum, case["student"], case_name)
+
+    def test_an_unknown_subject_type_raises(self) -> None:
+        from dataclasses import replace
+
+        with pytest.raises(ValueError):
+            rule_for_subject_sync(replace(_policy("MATH101"), subject_type="portfolio"))
 
 
 class TestBuildOnceApplyManyTimes:

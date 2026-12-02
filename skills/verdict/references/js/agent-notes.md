@@ -19,9 +19,14 @@ import {
   RuleResult,
   RulesEngine,
   RunResult,
+  SyncAndRule,
+  SyncFunctionRule,
+  SyncNotRule,
+  SyncOrRule,
+  SyncRulesEngine,
   UnknownLookupError,
 } from "verdict-rules";
-import type { CompositeRule, Context, PredicateOutcome, Rule, RulePredicate } from "verdict-rules";
+import type { CompositeRule, Context, PredicateOutcome, Rule, RulePredicate, SyncRule, SyncRulePredicate } from "verdict-rules";
 ```
 
 > `RuleResult` and `RunResult` are classes, so they are value imports --
@@ -152,6 +157,37 @@ The guard is structural, so your own composite narrows exactly as a built-in
 one does — implement `CompositeRule<T>` and you are done. Note the built-ins
 store their parts in a `#private` field, so `subRules` is the only way to read
 them at all. `subRules` is what was *built*; the result views are what *ran*.
+
+## Synchronous rules
+
+```ts
+SyncRule<T>                                  // a Rule<T> with evaluateSync(context: T): RuleResult
+new SyncFunctionRule<T>(name, predicate, group?) // predicate: (context: T) => PredicateOutcome
+new SyncAndRule<T>(name, rules, group?)      // rules: readonly SyncRule<T>[]
+new SyncOrRule<T>(name, rules, group?)
+new SyncNotRule<T>(name, rule, group?)
+evaluator.evaluateSync(name, rules, context) // on SequentialEvaluator and ShortCircuitEvaluator
+
+const engine = new SyncRulesEngine<T>(rules); // runAllSync, runNamedSync, tryRunNamedSync,
+                                              // runGroupSync, tryRunGroupSync
+```
+
+```ts
+const adult = new SyncFunctionRule<Context>("adult", (ctx) => ({ passed: (ctx.age as number) >= 18 }));
+const verdict: RuleResult = new SyncAndRule<Context>("eligible", [adult]).evaluateSync({ age: 21 });
+```
+
+Every `Sync*` rule is also a `Rule`: it fits an `AndRule` beside
+`FunctionRule`s, and `await rule.evaluate(ctx)` returns what `evaluateSync`
+returns. A `FunctionRule` in a `SyncAndRule` does not type-check (no
+`evaluateSync`); from plain JavaScript the constructor throws a
+`TypeError`. A predicate returning a promise fails the
+`PredicateOutcome` shape check.
+
+Your own synchronous rule: `name`, `group`, `evaluateSync(context)`, and
+`async evaluate(context) { return this.evaluateSync(context); }` — the
+`async` turns a throw into a rejected promise, so the asynchronous form
+never throws at the call.
 
 ## Which run mode
 

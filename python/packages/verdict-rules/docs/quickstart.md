@@ -24,6 +24,12 @@
   first pass).
 - **`NotRule`** — wraps exactly one rule and inverts it: it passes when
   that rule fails. One child, so it has no vacuous case.
+- **`SyncFunctionRule`**, **`SyncAndRule`** / **`SyncOrRule`** /
+  **`SyncNotRule`**, **`SyncRulesEngine`** — the synchronous siblings, for
+  checks that never wait: a plain (non-`async`) predicate,
+  `evaluate_sync()` and the `*_sync` run modes return results directly,
+  with no event loop. Each is also a `Rule`, so it fits any asynchronous
+  composite too.
 - **`RulesEngine`** — holds a set of rules and runs them three ways:
   `run_all` (every rule, full diagnostic picture — deliberately does
   **not** short-circuit), `run_named` (one specific rule by name),
@@ -230,6 +236,38 @@ parameter, so dict-context is written out explicitly as
 covers the mechanics;
 [`extending/reusing-a-rule-across-contexts/`](../../../../docs/extending/reusing-a-rule-across-contexts/README.md)
 covers when dict-context is the better answer.
+
+## Synchronous rules
+
+When no check waits on anything, write plain predicates and evaluate with
+no event loop:
+
+```python
+from verdict import PredicateOutcome, SyncAndRule, SyncFunctionRule
+
+
+def total_met(ctx: dict) -> PredicateOutcome:
+    return PredicateOutcome(passed=ctx["total"] >= 50)
+
+
+def is_member(ctx: dict) -> PredicateOutcome:
+    return PredicateOutcome(passed=ctx["is_member"])
+
+
+free_shipping = SyncAndRule(
+    "free_shipping",
+    [SyncFunctionRule("total_met", total_met), SyncFunctionRule("is_member", is_member)],
+)
+result = free_shipping.evaluate_sync({"total": 75.0, "is_member": False})
+print(result.passed)                       # False
+print(result.failing_leaves[0].rule_name)  # is_member
+```
+
+The result is the same, field by field, as the asynchronous rules
+return. A synchronous rule also sits inside an `AndRule` beside
+asynchronous ones; a `FunctionRule` inside a `SyncAndRule` is rejected
+by pyright. See
+[`extending/synchronous-rules/`](../../../../docs/extending/synchronous-rules/README.md).
 
 ## Next: build rules from your own configuration, not just hard-coded ones
 

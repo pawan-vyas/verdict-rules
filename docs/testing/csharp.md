@@ -13,14 +13,14 @@ dotnet build src/VerdictRules/VerdictRules.csproj -warnaserror
 dotnet test tests/VerdictRules.Tests/VerdictRules.Tests.csproj
 ```
 
-183 tests, around 30 ms. There is no solution file, so a bare
+527 tests, under a second. There is no solution file, so a bare
 `dotnet build`/`dotnet test` from `csharp/` fails with "Specify a project or
 solution file" — always name the project. No external context or environment
 variables are needed; this suite is as standalone as the package.
 
 The stronger measure than any count is the survivor list in
 [`../maintenance/mutation-survivors-csharp.md`](../maintenance/mutation-survivors-csharp.md):
-174/176 mutants killed, both survivors accounted for.
+235/240 mutants killed, every survivor proven equivalent.
 
 | File | Tests | Proves |
 | :-- | --: | :-- |
@@ -33,6 +33,10 @@ The stronger measure than any count is the survivor list in
 | `ImmutabilityTests.cs` | 13 | Copy-on-construct, and the index range check on `DecidedByIndices` |
 | `ContextCaptureTests.cs` | 8 | That no `await` resumes on the caller's synchronization context |
 | `SerializationTests.cs` | 7 | `System.Text.Json` output, and that size stays linear in depth |
+| `SyncRuleTests.cs` | 50 | The synchronous family: `SyncFunctionRule`, the synchronous composites and the evaluators' `Evaluate`, in both forms — short-circuit, vacuous results, deciding positions, errors at every position, cancellation of the asynchronous form, a synchronous rule inside an asynchronous tree, the dictionary-context twins |
+| `SyncDifferentialTests.cs` | 256 | One tree built twice over the same predicates — synchronous family against `FunctionRule` and the asynchronous composites — equal results and evaluation order for all 128 leaf combinations, in every form; the engines likewise |
+| `SyncTypeCheckTests.cs` | 18 | Roslyn compiles sample programs: every shape that puts an asynchronous rule or predicate in a synchronous position fails to compile, and the allowed shapes compile |
+| `SyncRulesEngineTests.cs` | 11 | `SyncRulesEngine`'s run modes, lookups, absence, snapshots and its dictionary-context twin |
 
 **`RuleTests.cs` and `EngineTests.cs` are the portable contract suite** — the
 two files to check when auditing this package against Python's own
@@ -152,6 +156,9 @@ graph LR
 | `GetDecidedBy()` is one level, non-recursive | `ImmutabilityTests.DecidedByCannotDisagreeWithSubResults`; the nested cases in `MixedCompositeTreeTests` |
 | Copy-on-construct, every collection parameter | `ImmutabilityTests.cs` |
 | A result serializes, and size is linear in depth | `SerializationTests.cs` |
+| The synchronous family returns what the asynchronous one returns | `SyncDifferentialTests.cs`; `SynchronousBuildTests.cs` in both example test projects |
+| An asynchronous rule in a synchronous tree does not compile | `SyncTypeCheckTests.cs` |
+| A synchronous rule's asynchronous form never throws at the call | `SyncFunctionRuleTests.EvaluateAsyncNeverThrowsAtTheCallAndFaultsTheTaskInstead`, `SyncAndRuleTests.AThrowingSubRuleStopsEvaluationInBothForms` (`SyncRuleTests.cs`) |
 | No `await` resumes on the caller's context | `ContextCaptureTests.cs` |
 
 Confirmed to actually bite, not just present: flipping a single

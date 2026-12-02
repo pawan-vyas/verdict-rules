@@ -1,6 +1,6 @@
 {
   "name": "verdict-rules",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "A small, zero-dependency, async-native rule-evaluation engine. Compose conditions into one explainable pass/fail verdict, with sequential evaluation and real short-circuiting as a guarantee.",
   "author": {
     "name": "Pawan Vyas",
@@ -47,7 +47,7 @@
     "build:bundles": "node scripts/build.mjs",
     "test": "node --test test/*.test.js",
     "test:coverage": "node --test --experimental-test-coverage test/*.test.js",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json && tsc -p tsconfig.types.json",
     "prepublishOnly": "npm run build",
     "sri": "node scripts/sri.mjs",
     "sri:json": "node scripts/sri.mjs --json",

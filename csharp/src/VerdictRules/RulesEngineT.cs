@@ -11,57 +11,28 @@ namespace VerdictRules;
 [DebuggerTypeProxy(typeof(RulesEngineDebugView<>))]
 public sealed class RulesEngine<TContext>
 {
-    /// <summary>Every registered rule, in registration order.</summary>
-    private readonly IReadOnlyList<IRule<TContext>> _rules;
+    /// <summary>Every registered rule, in registration order, indexed by name and group.</summary>
+    private readonly RuleIndex<TContext, IRule<TContext>> _index;
 
     /// <summary>
-    /// Same rules as <see cref="_rules"/>, exposed for the non-generic
-    /// <see cref="RulesEngine"/> wrapper's own debugger proxy to reach through
-    /// <c>_inner</c> without widening this type's public surface.
+    /// Every registered rule, in registration order, exposed for the
+    /// non-generic <see cref="RulesEngine"/> wrapper's own debugger proxy to
+    /// reach through <c>_inner</c> without widening this type's public surface.
     /// </summary>
-    internal IReadOnlyList<IRule<TContext>> Rules => _rules;
-
-    /// <summary>Registered rules, indexed by <see cref="IRule{TContext}.Name"/> for <see cref="TryRunNamedAsync"/>.</summary>
-    private readonly Dictionary<string, IRule<TContext>> _byName;
-
-    /// <summary>Registered rules, bucketed by <see cref="IRule{TContext}.Group"/> for <see cref="TryRunGroupAsync"/>.</summary>
-    private readonly Dictionary<string, List<IRule<TContext>>> _byGroup;
+    internal IReadOnlyList<IRule<TContext>> Rules => _index.Rules;
 
     /// <summary>Creates an engine over the given rules, in order.</summary>
     /// <param name="rules">Rules this engine holds, indexed by name and group.</param>
     public RulesEngine(IReadOnlyList<IRule<TContext>> rules)
     {
-        // Copied for the same reason, and because the name and group
-        // indexes below are snapshots taken here: aliasing this one let
-        // RuleNames report what was registered while RunAllAsync iterated
-        // whatever the caller's list held by then.
-        _rules = [.. rules];
-        _byName = new Dictionary<string, IRule<TContext>>(rules.Count, StringComparer.Ordinal);
-        _byGroup = new Dictionary<string, List<IRule<TContext>>>(StringComparer.Ordinal);
-
-        foreach (var rule in rules)
-        {
-            _byName[rule.Name] = rule;
-            if (string.IsNullOrEmpty(rule.Group))
-            {
-                continue;
-            }
-
-            if (!_byGroup.TryGetValue(rule.Group!, out var bucket))
-            {
-                bucket = [];
-                _byGroup[rule.Group!] = bucket;
-            }
-
-            bucket.Add(rule);
-        }
+        _index = new RuleIndex<TContext, IRule<TContext>>(rules);
     }
 
     /// <summary>Every rule name registered here, in registration order.</summary>
-    public IReadOnlyCollection<string> RuleNames => _byName.Keys;
+    public IReadOnlyCollection<string> RuleNames => _index.RuleNames;
 
     /// <summary>Every group label carried by at least one rule.</summary>
-    public IReadOnlyCollection<string> GroupNames => _byGroup.Keys;
+    public IReadOnlyCollection<string> GroupNames => _index.GroupNames;
 
     /// <summary>Evaluates every registered rule. Never short-circuits.</summary>
     /// <param name="context">The facts every registered rule's predicate reads from.</param>
@@ -72,8 +43,8 @@ public sealed class RulesEngine<TContext>
         // Also checked in the loop; this covers an engine holding no rules.
         cancellationToken.ThrowIfCancellationRequested();
 
-        var results = new List<RuleResult>(_rules.Count);
-        foreach (var rule in _rules)
+        var results = new List<RuleResult>(_index.Rules.Count);
+        foreach (var rule in _index.Rules)
         {
             cancellationToken.ThrowIfCancellationRequested();
             results.Add(await rule.EvaluateAsync(context, cancellationToken).ConfigureAwait(false));
@@ -98,7 +69,7 @@ public sealed class RulesEngine<TContext>
         // place cancellation can be honored before the predicate runs.
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!_byName.TryGetValue(name, out var rule))
+        if (!_index.TryGetNamed(name, out var rule))
         {
             return null;
         }
@@ -134,7 +105,7 @@ public sealed class RulesEngine<TContext>
         // rather than a null that reads as "no such group".
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!_byGroup.TryGetValue(group, out var rules) || rules.Count == 0)
+        if (_index.Group(group) is not { } rules)
         {
             return null;
         }
@@ -165,7 +136,7 @@ public sealed class RulesEngine<TContext>
 
     /// <inheritdoc />
     public override string ToString() =>
-        $"RulesEngine — {_rules.Count} rule(s), {_byGroup.Count} group(s)";
+        $"RulesEngine — {_index.Rules.Count} rule(s), {_index.GroupCount} group(s)";
 
     /// <summary>What a debugger shows without expanding the object.</summary>
     private string DebuggerDisplay => ToString();

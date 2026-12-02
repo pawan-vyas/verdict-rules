@@ -7,3 +7,5 @@ library;
 export 'src/contexts.dart';
 export 'src/marketplace_check.dart';
 export 'src/projecting_rule.dart';
+export 'src/sync_marketplace_check.dart';
+export 'src/sync_projecting_rule.dart';

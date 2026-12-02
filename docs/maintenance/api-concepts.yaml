@@ -341,3 +341,185 @@
 - concept: OrRule's vacuous-truth verdict, pinned as a readable constant
   type: { csharp: OrRule, python: OrRule, js: OrRule, dart: OrRule }
   member: { csharp: "VacuousResult = false", python: VACUOUS_RESULT, js: VACUOUS_RESULT, dart: vacuousResult }
+
+# ---------------------------------------------------------------------------
+# The synchronous rule family (docs/design/0001-synchronous-predicates.md):
+# a sibling of every built-in rule and of the engine, whose synchronous member
+# returns a result directly. C# pairs Evaluate with EvaluateAsync; TypeScript
+# and Dart use the Sync suffix; Python uses _sync. The C# dictionary-context
+# twins fold into the same rows, as the existing twins do, because the C#
+# extractor reports a generic type and its closed twin under one name.
+# ---------------------------------------------------------------------------
+
+
+- concept: SyncRule (the contract every synchronous rule satisfies, extending Rule)
+  type: { csharp: ISyncRule, python: SyncRule, js: SyncRule, dart: SyncRule }
+  member: ""
+
+- concept: SyncRule.evaluateSync
+  type: { csharp: ISyncRule, python: SyncRule, js: SyncRule, dart: SyncRule }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: SyncRulePredicate (the function shape SyncFunctionRule wraps)
+  type: { csharp: SyncRulePredicate, python: SyncRulePredicate, js: SyncRulePredicate, dart: SyncRulePredicate }
+  member: ""
+
+- concept: SyncFunctionRule
+  type: { csharp: SyncFunctionRule, python: SyncFunctionRule, js: SyncFunctionRule, dart: SyncFunctionRule }
+  member: ""
+
+- concept: SyncFunctionRule.name
+  type: { csharp: SyncFunctionRule, python: SyncFunctionRule, js: SyncFunctionRule, dart: SyncFunctionRule }
+  member: { csharp: Name, python: name, js: name, dart: name }
+
+- concept: SyncFunctionRule.group
+  type: { csharp: SyncFunctionRule, python: SyncFunctionRule, js: SyncFunctionRule, dart: SyncFunctionRule }
+  member: { csharp: Group, python: group, js: group, dart: group }
+
+- concept: SyncFunctionRule.evaluate
+  type: { csharp: SyncFunctionRule, python: SyncFunctionRule, js: SyncFunctionRule, dart: SyncFunctionRule }
+  member: { csharp: EvaluateAsync, python: evaluate, js: evaluate, dart: evaluate }
+
+- concept: SyncFunctionRule.evaluateSync
+  type: { csharp: SyncFunctionRule, python: SyncFunctionRule, js: SyncFunctionRule, dart: SyncFunctionRule }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: SyncFunctionRule has a readable string/debugger representation
+  type: { csharp: SyncFunctionRule, python: SyncFunctionRule, js: SyncFunctionRule, dart: "" }
+  member: { csharp: ToString, python: __repr__, js: toString, dart: "" }
+
+- concept: SyncAndRule
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: ""
+
+- concept: SyncAndRule.name
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: { csharp: Name, python: name, js: name, dart: name }
+
+- concept: SyncAndRule.group
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: { csharp: Group, python: group, js: group, dart: group }
+
+- concept: SyncAndRule.evaluate
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: { csharp: EvaluateAsync, python: evaluate, js: evaluate, dart: evaluate }
+
+- concept: SyncAndRule.evaluateSync
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: SyncAndRule.subRules
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: { csharp: SubRules, python: sub_rules, js: subRules, dart: subRules }
+
+- concept: SyncAndRule's vacuous-truth verdict, pinned as a readable constant
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: SyncAndRule }
+  member: { csharp: "VacuousResult = true", python: VACUOUS_RESULT, js: VACUOUS_RESULT, dart: vacuousResult }
+
+- concept: SyncAndRule has a readable string/debugger representation
+  type: { csharp: SyncAndRule, python: SyncAndRule, js: SyncAndRule, dart: "" }
+  member: { csharp: ToString, python: __repr__, js: toString, dart: "" }
+
+- concept: SyncOrRule
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: ""
+
+- concept: SyncOrRule.name
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: { csharp: Name, python: name, js: name, dart: name }
+
+- concept: SyncOrRule.group
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: { csharp: Group, python: group, js: group, dart: group }
+
+- concept: SyncOrRule.evaluate
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: { csharp: EvaluateAsync, python: evaluate, js: evaluate, dart: evaluate }
+
+- concept: SyncOrRule.evaluateSync
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: SyncOrRule.subRules
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: { csharp: SubRules, python: sub_rules, js: subRules, dart: subRules }
+
+- concept: SyncOrRule's vacuous-truth verdict, pinned as a readable constant
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: SyncOrRule }
+  member: { csharp: "VacuousResult = false", python: VACUOUS_RESULT, js: VACUOUS_RESULT, dart: vacuousResult }
+
+- concept: SyncOrRule has a readable string/debugger representation
+  type: { csharp: SyncOrRule, python: SyncOrRule, js: SyncOrRule, dart: "" }
+  member: { csharp: ToString, python: __repr__, js: toString, dart: "" }
+
+- concept: SyncNotRule
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: SyncNotRule }
+  member: ""
+
+- concept: SyncNotRule.name
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: SyncNotRule }
+  member: { csharp: Name, python: name, js: name, dart: name }
+
+- concept: SyncNotRule.group
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: SyncNotRule }
+  member: { csharp: Group, python: group, js: group, dart: group }
+
+- concept: SyncNotRule.evaluate
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: SyncNotRule }
+  member: { csharp: EvaluateAsync, python: evaluate, js: evaluate, dart: evaluate }
+
+- concept: SyncNotRule.evaluateSync
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: SyncNotRule }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: SyncNotRule.subRules
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: SyncNotRule }
+  member: { csharp: SubRules, python: sub_rules, js: subRules, dart: subRules }
+
+- concept: SyncNotRule has a readable string/debugger representation
+  type: { csharp: SyncNotRule, python: SyncNotRule, js: SyncNotRule, dart: "" }
+  member: { csharp: ToString, python: __repr__, js: toString, dart: "" }
+
+- concept: SequentialEvaluator.evaluateSync
+  type: { csharp: SequentialEvaluator, python: SequentialEvaluator, js: SequentialEvaluator, dart: SequentialEvaluator }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: ShortCircuitEvaluator.evaluateSync
+  type: { csharp: ShortCircuitEvaluator, python: ShortCircuitEvaluator, js: ShortCircuitEvaluator, dart: ShortCircuitEvaluator }
+  member: { csharp: Evaluate, python: evaluate_sync, js: evaluateSync, dart: evaluateSync }
+
+- concept: SyncRulesEngine
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: ""
+
+- concept: SyncRulesEngine.ruleNames
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: RuleNames, python: rule_names, js: ruleNames, dart: ruleNames }
+
+- concept: SyncRulesEngine.groupNames
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: GroupNames, python: group_names, js: groupNames, dart: groupNames }
+
+- concept: SyncRulesEngine.runAllSync
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: RunAll, python: run_all_sync, js: runAllSync, dart: runAllSync }
+
+- concept: SyncRulesEngine.runNamedSync
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: RunNamed, python: run_named_sync, js: runNamedSync, dart: runNamedSync }
+
+- concept: SyncRulesEngine.tryRunNamedSync
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: TryRunNamed, python: try_run_named_sync, js: tryRunNamedSync, dart: tryRunNamedSync }
+
+- concept: SyncRulesEngine.runGroupSync
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: RunGroup, python: run_group_sync, js: runGroupSync, dart: runGroupSync }
+
+- concept: SyncRulesEngine.tryRunGroupSync
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: SyncRulesEngine }
+  member: { csharp: TryRunGroup, python: try_run_group_sync, js: tryRunGroupSync, dart: tryRunGroupSync }
+
+- concept: SyncRulesEngine has a readable string/debugger representation
+  type: { csharp: SyncRulesEngine, python: SyncRulesEngine, js: SyncRulesEngine, dart: "" }
+  member: { csharp: ToString, python: __repr__, js: toString, dart: "" }

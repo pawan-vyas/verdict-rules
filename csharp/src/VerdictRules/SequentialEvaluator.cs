@@ -54,7 +54,37 @@ public sealed class SequentialEvaluator<TContext>(StepDecider decider, bool vacu
         string name, IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken = default)
     {
         var steps = await EvaluateStepsAsync(rules, context, cancellationToken).ConfigureAwait(false);
+        return BuildResult(name, steps, rules.Count);
+    }
 
+    /// <summary>
+    /// Evaluates every synchronous rule in <paramref name="rules"/>, in order,
+    /// against <paramref name="context"/>, stopping as soon as this evaluator's
+    /// own <see cref="StepDecider"/> returns a non-null verdict -- and returns
+    /// at once.
+    /// </summary>
+    /// <remarks>
+    /// The synchronous form of <see cref="EvaluateAsync"/>: the same result,
+    /// order, short-circuit and vacuous result, from the same decider and the
+    /// same result builder. Takes no <see cref="CancellationToken"/>, and an
+    /// exception from a sub-rule propagates from this call unwrapped.
+    /// </remarks>
+    /// <param name="name">The name attributed to the returned <see cref="RuleResult"/>.</param>
+    /// <param name="rules">Synchronous sub-rules, evaluated in this order.</param>
+    /// <param name="context">Forwarded to every sub-rule as-is.</param>
+    /// <returns>The result <see cref="EvaluateAsync"/> returns for the same rules and context.</returns>
+    public RuleResult Evaluate(string name, IReadOnlyList<ISyncRule<TContext>> rules, TContext context) =>
+        BuildResult(name, EvaluateSteps(rules, context), rules.Count);
+
+    /// <summary>
+    /// The result both forms return through, built once from the steps.
+    /// </summary>
+    /// <param name="name">The name attributed to the returned <see cref="RuleResult"/>.</param>
+    /// <param name="steps">What the loop produced.</param>
+    /// <param name="total">How many sub-rules there were.</param>
+    /// <returns>The composite's result.</returns>
+    private static RuleResult BuildResult(string name, Steps steps, int total)
+    {
         // Generic default, correct for a custom decider with no simpler
         // shortcut available: decided with items still unevaluated -> the one
         // sub-result that flipped the verdict; decided only once everything
@@ -62,7 +92,7 @@ public sealed class SequentialEvaluator<TContext>(StepDecider decider, bool vacu
         // wrong for ShortCircuitEvaluator specifically, which builds its own
         // result from the same steps using the one extra fact (its own
         // stopOn) a fully generic decider has no access to -- see that type.
-        var decidedByIndices = steps.Results.Count < rules.Count
+        var decidedByIndices = steps.Results.Count < total
             ? [steps.Results.Count - 1]
             : DecidingIndices.All(steps.Results.Count);
         return new RuleResult(name, steps.Passed, subResults: steps.Results, decidedByIndices: decidedByIndices);
@@ -106,8 +136,46 @@ public sealed class SequentialEvaluator<TContext>(StepDecider decider, bool vacu
             }
         }
 
-        return new Steps(soFar, decider(soFar[^1], soFar, rules.Count) ?? vacuousResult);
+        return Conclude(soFar, rules.Count);
     }
+
+    /// <summary>
+    /// The synchronous loop behind <see cref="Evaluate"/>: the same steps as
+    /// <see cref="EvaluateStepsAsync"/>, without a cancellation check or a task.
+    /// </summary>
+    /// <param name="rules">Synchronous sub-rules, evaluated in this order.</param>
+    /// <param name="context">Forwarded to every sub-rule as-is.</param>
+    /// <returns>The sub-results actually produced, in order, and the verdict.</returns>
+    internal Steps EvaluateSteps(IReadOnlyList<ISyncRule<TContext>> rules, TContext context)
+    {
+        if (rules.Count == 0)
+        {
+            return new Steps([], vacuousResult);
+        }
+
+        var soFar = new List<RuleResult>(rules.Count);
+        foreach (var rule in rules)
+        {
+            var latest = rule.Evaluate(context);
+            soFar.Add(latest);
+            if (decider(latest, soFar, rules.Count) is { } early)
+            {
+                return new Steps(soFar, early);
+            }
+        }
+
+        return Conclude(soFar, rules.Count);
+    }
+
+    /// <summary>
+    /// The verdict once every sub-rule ran without an early stop: the
+    /// decider's last word, or the vacuous result when it has none.
+    /// </summary>
+    /// <param name="soFar">Every sub-result, in order; never empty.</param>
+    /// <param name="total">How many sub-rules there were.</param>
+    /// <returns>The sub-results and the verdict.</returns>
+    private Steps Conclude(List<RuleResult> soFar, int total) =>
+        new(soFar, decider(soFar[^1], soFar, total) ?? vacuousResult);
 
     /// <inheritdoc />
     public override string ToString() => $"SequentialEvaluator<{typeof(TContext).Name}>";

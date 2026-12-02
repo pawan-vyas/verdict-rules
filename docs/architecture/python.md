@@ -187,6 +187,89 @@ before generics existed**: pyright's `reportMissingTypeArgument` or
 mypy's `disallow_any_generics`, since `verdict` itself can't force a
 caller's own lint configuration to require an explicit type argument.
 
+## Synchronous rules, concretely
+
+The synchronous family (see [`README.md`](README.md)'s "Synchronous
+rules") lives in `verdict/sync_rule.py`, with `evaluate_sync` and the
+`*_sync` run modes:
+
+```mermaid
+classDiagram
+    class Rule~TContext~ {
+        <<Protocol>>
+        +evaluate(context) Awaitable~RuleResult~
+    }
+    class SyncRule~TContext~ {
+        <<Protocol>>
+        +evaluate_sync(context) RuleResult
+    }
+    class SyncFunctionRule~TContext~ {
+        -predicate: SyncRulePredicate
+        +evaluate_sync(context) RuleResult
+    }
+    class SyncAndRule~TContext~ {
+        +VACUOUS_RESULT = True
+        +evaluate_sync(context) RuleResult
+    }
+    class SyncOrRule~TContext~ {
+        +VACUOUS_RESULT = False
+        +evaluate_sync(context) RuleResult
+    }
+    class SyncNotRule~TContext~ {
+        +evaluate_sync(context) RuleResult
+    }
+    class ShortCircuitEvaluator~TContext~ {
+        +evaluate(name, rules, context) Awaitable~RuleResult~
+        +evaluate_sync(name, rules: Sequence~SyncRule~, context) RuleResult
+    }
+    class SyncRulesEngine~TContext~ {
+        +run_all_sync(context) RunResult
+        +run_named_sync(name, context) RuleResult
+        +try_run_named_sync(name, context) RuleResult|None
+        +run_group_sync(group, context) RunResult
+        +try_run_group_sync(group, context) RunResult|None
+    }
+
+    Rule <|-- SyncRule
+    SyncRule <|.. SyncFunctionRule
+    SyncRule <|.. SyncAndRule
+    SyncRule <|.. SyncOrRule
+    SyncRule <|.. SyncNotRule
+    SyncAndRule o-- SyncRule : sub-rules
+    SyncOrRule o-- SyncRule : sub-rules
+    SyncNotRule o-- SyncRule : the one negated rule
+    SyncAndRule ..> ShortCircuitEvaluator : evaluate_sync
+    SyncOrRule ..> ShortCircuitEvaluator : evaluate_sync
+    SyncRulesEngine o-- SyncRule : holds
+```
+
+- **`SyncRule` is a `@runtime_checkable` `Protocol` extending `Rule`.**
+  Under pyright strict, a `FunctionRule` is not a `SyncRule` (protocol
+  member `evaluate_sync` missing) and a coroutine function is not a
+  `SyncRulePredicate`; `tests/typecheck/sync_rule_samples.py` pins each
+  rejected shape with a rule-specific `# pyright: ignore`, and the suite
+  runs pyright with unnecessary ignores as errors.
+- **The synchronous composites and engine take `Sequence`**, which is
+  covariant, so a `list[SyncFunctionRule[T]]` is accepted. The existing
+  `AndRule` keeps its `list[Rule[T]]` parameter, so a variable already
+  annotated `list[SyncRule[T]]` passed to it needs a `list[Rule[T]]`
+  annotation under pyright; a literal list does not.
+- **A run-time guard for a caller without a checker.** Each synchronous
+  composite's constructor, each evaluator's `evaluate_sync` and
+  `SyncRulesEngine`'s constructor raise `TypeError` when a rule has no
+  callable `evaluate_sync`, before any rule runs — the same guard, and the
+  same message, as JavaScript's.
+- **A coroutine returned by a predicate** (an `async def` passed by
+  mistake) is closed, then rejected with the existing `TypeError` and
+  message, so no "coroutine was never awaited" warning follows.
+- **`evaluate` is a coroutine function returning `evaluate_sync()`'s
+  result**: calling it never raises; awaiting it raises what
+  `evaluate_sync` would.
+- **One decider, one builder.** `_evaluate_steps` and
+  `_evaluate_steps_sync` drive the same decider and builder, and
+  `FunctionRule` and `SyncFunctionRule` share one outcome check.
+  `RulesEngine` and `SyncRulesEngine` share one internal `_RuleIndex`.
+
 ## Execution model, concretely
 
 `AndRule`/`OrRule` evaluate their sub-rules with a plain `for` loop and
@@ -203,12 +286,12 @@ The decision tree for which of these to reach for, and why, is in
 [`README.md`](README.md#three-ways-to-run-rules-and-when-each-is-the-right-one)
 — the same shape for every language. Python's own method names:
 
-| Mode | Python method |
-| --- | --- |
-| A composite's own evaluate | `AndRule`/`OrRule`.`evaluate()` |
-| Run everything the engine holds | `RulesEngine.run_all()` |
-| Look up one rule — strict / non-raising | `run_named()` / `try_run_named()` |
-| Look up one named group — strict / non-raising | `run_group()` / `try_run_group()` |
+| Mode | Python method | Synchronous sibling |
+| --- | --- | --- |
+| A composite's own evaluate | `AndRule`/`OrRule`.`evaluate()` | `SyncAndRule`/`SyncOrRule`.`evaluate_sync()` |
+| Run everything the engine holds | `RulesEngine.run_all()` | `SyncRulesEngine.run_all_sync()` |
+| Look up one rule — strict / non-raising | `run_named()` / `try_run_named()` | `run_named_sync()` / `try_run_named_sync()` |
+| Look up one named group — strict / non-raising | `run_group()` / `try_run_group()` | `run_group_sync()` / `try_run_group_sync()` |
 
 ## Extensibility, concretely
 

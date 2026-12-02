@@ -29,6 +29,12 @@
   first pass).
 - **`NotRule`** — wraps exactly one rule and inverts it: it passes when
   that rule fails. One child, so it has no vacuous case.
+- **`SyncFunctionRule`**, **`SyncAndRule`** / **`SyncOrRule`** /
+  **`SyncNotRule`**, **`SyncRulesEngine`** — the synchronous siblings, for
+  checks that never wait: a predicate returning a `PredicateOutcome`
+  directly, and `evaluateSync()` / the `run*Sync` modes return results
+  with no promise. Each is also a `Rule`, so it fits any asynchronous
+  composite too.
 - **`RulesEngine`** — holds a set of rules and runs them three ways:
   `runAll` (every rule, full diagnostic picture — deliberately does
   **not** short-circuit), `runNamed` (one specific rule by name),
@@ -209,6 +215,30 @@ guarantee a typed composite buys.
 covers the mechanics;
 [`extending/reusing-a-rule-across-contexts/`](../../../../docs/extending/reusing-a-rule-across-contexts/README.md)
 covers when dict-context is the better answer.
+
+## Synchronous rules
+
+When no check waits on anything, write plain predicates and evaluate with
+no promise:
+
+```ts
+import { SyncAndRule, SyncFunctionRule, type Context } from "verdict-rules";
+
+const freeShipping = new SyncAndRule<Context>("free_shipping", [
+  new SyncFunctionRule<Context>("total_met", (ctx) => ({ passed: (ctx.total as number) >= 50 })),
+  new SyncFunctionRule<Context>("is_member", (ctx) => ({ passed: ctx.isMember === true })),
+]);
+
+const result = freeShipping.evaluateSync({ total: 75, isMember: false });
+console.log(result.passed); // false
+console.log(result.failingLeaves[0]?.ruleName); // is_member
+```
+
+The result is the same, field by field, as the asynchronous rules
+return. A synchronous rule also sits inside an `AndRule` beside
+asynchronous ones; a `FunctionRule` inside a `SyncAndRule` does not
+type-check, and throws a `TypeError` from plain JavaScript. See
+[`extending/synchronous-rules/`](../../../../docs/extending/synchronous-rules/README.md).
 
 ## Next: build rules from your own configuration, not just hard-coded ones
 

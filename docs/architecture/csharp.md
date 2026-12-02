@@ -267,6 +267,91 @@ opposite reason to before: the tests now pin that the delegation is
 actually in place, rather than checking two separate implementations
 agree.
 
+## Synchronous rules, concretely
+
+The synchronous family (see [`README.md`](README.md)'s "Synchronous
+rules") pairs `Evaluate` with the existing `EvaluateAsync`:
+
+```mermaid
+classDiagram
+    class IRule~TContext~ {
+        <<Interface>>
+        +EvaluateAsync(context, cancellationToken) Task~RuleResult~
+    }
+    class ISyncRule~TContext~ {
+        <<Interface>>
+        +Evaluate(context) RuleResult
+    }
+    class SyncFunctionRule~TContext~ {
+        -predicate: SyncRulePredicate~TContext~
+        +Evaluate(context) RuleResult
+    }
+    class SyncAndRule~TContext~ {
+        +VacuousResult = true
+        +Evaluate(context) RuleResult
+    }
+    class SyncOrRule~TContext~ {
+        +VacuousResult = false
+        +Evaluate(context) RuleResult
+    }
+    class SyncNotRule~TContext~ {
+        +Evaluate(context) RuleResult
+    }
+    class ShortCircuitEvaluator~TContext~ {
+        +EvaluateAsync(name, rules, context, cancellationToken) Task~RuleResult~
+        +Evaluate(name, rules: IReadOnlyList~ISyncRule~, context) RuleResult
+    }
+    class SyncRulesEngine~TContext~ {
+        +RunAll(context) RunResult
+        +RunNamed(name, context) RuleResult
+        +TryRunNamed(name, context) RuleResult?
+        +RunGroup(group, context) RunResult
+        +TryRunGroup(group, context) RunResult?
+    }
+
+    IRule <|-- ISyncRule
+    ISyncRule <|.. SyncFunctionRule
+    ISyncRule <|.. SyncAndRule
+    ISyncRule <|.. SyncOrRule
+    ISyncRule <|.. SyncNotRule
+    SyncAndRule o-- ISyncRule : sub-rules
+    SyncOrRule o-- ISyncRule : sub-rules
+    SyncNotRule o-- ISyncRule : the one negated rule
+    SyncAndRule ..> ShortCircuitEvaluator : Evaluate
+    SyncOrRule ..> ShortCircuitEvaluator : Evaluate
+    SyncRulesEngine o-- ISyncRule : holds
+```
+
+- **`ISyncRule<TContext> : IRule<TContext>`.** A synchronous composite
+  takes `IReadOnlyList<ISyncRule<TContext>>`, and `IRule<T>` does not
+  convert to `ISyncRule<T>`, so an asynchronous rule there is a compile
+  error. `SyncTypeCheckTests` compiles sample programs with Roslyn and
+  requires that error for every rejected shape, and none for the accepted
+  ones. A `SyncRulePredicate<TContext>` takes no `CancellationToken`, and
+  a lambda returning `Task<PredicateOutcome>` does not convert to it.
+- **Composites expose `SubRules` as `IReadOnlyList<IRule<TContext>>`**,
+  the existing `ICompositeRule<TContext>` contract; `IReadOnlyList<out T>`
+  is covariant, so the stored synchronous list is handed out as-is.
+- **Dictionary-context twins** follow the existing pattern: `ISyncRule`,
+  `SyncRulePredicate`, `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`,
+  `SyncNotRule` and `SyncRulesEngine` over
+  `IReadOnlyDictionary<string, object?>`, each a thin wrapper over the
+  generic type, and `ISyncRule` is also an `IRule`, so the twins fit the
+  non-generic `AndRule` and `RulesEngine`.
+- **The asynchronous form of a shipped synchronous rule** checks its token
+  once, then returns `Evaluate`'s result through the internal
+  `IValueRule<TContext>` path, so an existing `AndRule` holding
+  synchronous rules awaits completed `ValueTask`s without a task per
+  child. The public `EvaluateAsync` awaits that path inside an `async`
+  method, so a throw becomes a faulted task and cancellation a cancelled
+  one — never thrown at the call.
+- **One decider, one builder.** `SequentialEvaluator` keeps the decider
+  and one `BuildResult`; `EvaluateSteps` (synchronous) and
+  `EvaluateStepsAsync` both return a `Steps` value through the same
+  `Conclude`, and `ShortCircuitEvaluator` builds its deciding positions
+  once from either. `RulesEngine` and `SyncRulesEngine` share one internal
+  `RuleIndex`, so the name and group lookups cannot drift.
+
 ## Execution model, concretely
 
 `AndRule`/`OrRule` evaluate their sub-rules with a plain `foreach` and
@@ -294,12 +379,12 @@ The decision tree for which of these to reach for, and why, is in
 [`README.md`](README.md#three-ways-to-run-rules-and-when-each-is-the-right-one)
 — the same shape for every language. C#'s own method names:
 
-| Mode | C# method |
-| --- | --- |
-| A composite's own evaluate | `AndRule`/`OrRule`.`EvaluateAsync()` |
-| Run everything the engine holds | `RulesEngine.RunAllAsync()` |
-| Look up one rule — strict / non-raising | `RunNamedAsync()` / `TryRunNamedAsync()` |
-| Look up one named group — strict / non-raising | `RunGroupAsync()` / `TryRunGroupAsync()` |
+| Mode | C# method | Synchronous sibling |
+| --- | --- | --- |
+| A composite's own evaluate | `AndRule`/`OrRule`.`EvaluateAsync()` | `SyncAndRule`/`SyncOrRule`.`Evaluate()` |
+| Run everything the engine holds | `RulesEngine.RunAllAsync()` | `SyncRulesEngine.RunAll()` |
+| Look up one rule — strict / non-raising | `RunNamedAsync()` / `TryRunNamedAsync()` | `RunNamed()` / `TryRunNamed()` |
+| Look up one named group — strict / non-raising | `RunGroupAsync()` / `TryRunGroupAsync()` | `RunGroup()` / `TryRunGroup()` |
 
 ## Extensibility, concretely
 

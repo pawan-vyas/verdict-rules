@@ -9,17 +9,23 @@
 > the run itself is
 > [`../../scripts/run_mutation_dart.sh`](../../scripts/run_mutation_dart.sh).
 
-## Score: 83/83 detected (100%), zero survivors
+## Score: 112/112 detected (100%), zero survivors
 
 `mutation_test` 1.8.1 against
 [`dart/packages/verdict_rules/lib/`](../../dart/packages/verdict_rules/lib/),
-through the 158-test suite. Quality rating A, no timeouts, nothing
+through the 224-test suite. Quality rating A, no timeouts, nothing
 uncovered.
 
-**Read that number next to this one: 83 mutations, where mutmut generates 272
-and Stryker.NET 197 against comparable source.** That gap is the tool's
+**Read that number next to this one: 112 mutations, where mutmut generates
+462 and Stryker.NET 240 against comparable source.** That gap is the tool's
 operator set, not a cleaner codebase -- see the limitations below before
-treating 100% here as a stronger result than C#'s 99.0%.
+treating 100% here as a stronger result than C#'s 97.9%.
+
+The first run with the synchronous family left two survivors, both real:
+swapping the value and name arguments of `SyncRulesEngine`'s
+`ArgumentError.value(...)` went unnoticed because the tests checked only
+the error type. `sync_rule_test.dart` now asserts `invalidValue` and
+`name`.
 
 Remove `mutation-test-report/` and any `.dart_tool/mutation_test*` state
 before a re-run, the same discipline the other three languages need.

@@ -25,6 +25,12 @@
   first pass).
 - **`NotRule`** — wraps exactly one rule and inverts it: it passes when
   that rule fails. One child, so it has no vacuous case.
+- **`SyncFunctionRule`**, **`SyncAndRule`** / **`SyncOrRule`** /
+  **`SyncNotRule`**, **`SyncRulesEngine`** — the synchronous siblings, for
+  checks that never wait: a predicate returning a `PredicateOutcome`
+  directly, and `Evaluate()` / `RunAll()` and the other synchronous run
+  modes return results with no task. Each is also an `IRule`, so it fits
+  any asynchronous composite too.
 - **`RulesEngine`** — holds a set of rules and runs them three ways:
   `RunAllAsync` (every rule, full diagnostic picture — deliberately does
   **not** short-circuit), `RunNamedAsync` (one specific rule by name),
@@ -210,6 +216,31 @@ sit in the same codebase.
 covers the mechanics;
 [`extending/reusing-a-rule-across-contexts/`](../../../../docs/extending/reusing-a-rule-across-contexts/README.md)
 covers when dict-context is the better answer.
+
+## Synchronous rules
+
+When no check waits on anything, write plain predicates and evaluate with
+no task:
+
+```csharp
+using VerdictRules;
+
+var freeShipping = new SyncAndRule("free_shipping",
+[
+    new SyncFunctionRule("total_met", ctx => new PredicateOutcome((double)ctx["total"]! >= 50)),
+    new SyncFunctionRule("is_member", ctx => new PredicateOutcome((bool)ctx["is_member"]!)),
+]);
+
+var result = freeShipping.Evaluate(new Dictionary<string, object?> { ["total"] = 75.0, ["is_member"] = false });
+Console.WriteLine(result.Passed);                         // False
+Console.WriteLine(result.GetFailingLeaves()[0].RuleName); // is_member
+```
+
+The result is the same, field by field, as the asynchronous rules
+return. A synchronous rule also sits inside an `AndRule` beside
+asynchronous ones; a `FunctionRule` inside a `SyncAndRule` is a compile
+error. See
+[`extending/synchronous-rules/`](../../../../docs/extending/synchronous-rules/README.md).
 
 ## Next: build rules from your own configuration, not just hard-coded ones
 

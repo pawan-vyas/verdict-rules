@@ -76,6 +76,26 @@ public sealed class ShortCircuitEvaluator<TContext>
         string name, IReadOnlyList<IRule<TContext>> rules, TContext context, CancellationToken cancellationToken)
     {
         var steps = await _inner.EvaluateStepsAsync(rules, context, cancellationToken).ConfigureAwait(false);
+        return BuildResult(name, steps);
+    }
+
+    /// <inheritdoc cref="SequentialEvaluator{TContext}.Evaluate" />
+    /// <remarks>
+    /// The synchronous form of <see cref="EvaluateAsync"/>: the same result,
+    /// with <see cref="RuleResult.GetDecidedBy"/> recomputed from
+    /// <c>stopOn</c> by the same builder. Takes no
+    /// <see cref="CancellationToken"/>, and an exception from a sub-rule
+    /// propagates from this call unwrapped.
+    /// </remarks>
+    public RuleResult Evaluate(string name, IReadOnlyList<ISyncRule<TContext>> rules, TContext context) =>
+        BuildResult(name, _inner.EvaluateSteps(rules, context));
+
+    /// <summary>The result both forms return through, built once from the steps.</summary>
+    /// <param name="name">The name attributed to the returned <see cref="RuleResult"/>.</param>
+    /// <param name="steps">What the inner loop produced.</param>
+    /// <returns>The composite's result.</returns>
+    private RuleResult BuildResult(string name, Steps steps)
+    {
         var total = steps.Results.Count;
         var triggered = total > 0 && steps.Results[total - 1].Passed == _stopOn;
         IReadOnlyList<int> decidedByIndices = triggered
