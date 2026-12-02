@@ -10,6 +10,8 @@ Tagged `python-vX.Y.Z`.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-02
+
 ### Added
 
 - **A synchronous rule family, for checks that never wait.**

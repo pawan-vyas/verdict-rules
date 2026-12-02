@@ -18,6 +18,7 @@ cadence — see `docs/maintenance/releases/verdict-agent-skill.md`. Tagged `skil
   the tree from synchronous rules. It states the two-form contract a
   consumer's own synchronous rule owes. Each language's notes carry the
   API and the spelling of that contract.
+- **The registry-version example names the current release, 0.4.2.**
 
 ## [0.8.2] - 2026-12-02
 

@@ -13,6 +13,8 @@ Tagged `dart-vX.Y.Z`.
 
 ## Unreleased
 
+## 0.4.2
+
 - **A synchronous rule family, for checks that never wait.**
   `SyncRulePredicate<T>` (`PredicateOutcome Function(T)`),
   `SyncRule<T>` (an `abstract interface class` implementing `Rule<T>` with

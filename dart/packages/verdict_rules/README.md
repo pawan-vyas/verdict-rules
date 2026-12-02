@@ -123,10 +123,10 @@ one everybody thinks of first.
 
 | Doc | For |
 | --- | --- |
-| [`doc/quickstart.md`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/dart/packages/verdict_rules/doc/quickstart.md) | The quickstart — core concepts and a full worked example |
-| [`docs/architecture/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/docs/architecture/README.md) | Why it's shaped this way, in depth — type structure, the execution model |
-| [`docs/extending/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/docs/extending/README.md) | Building on top of it from your own code, with no changes here |
-| [`docs/maintenance/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/docs/maintenance/README.md) | Changing this package itself |
-| [`docs/testing/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/docs/testing/README.md) | How the test suite is organized, and what a change needs to prove |
-| [`fixtures/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/fixtures/README.md) | The two worked scenarios — each one's problem, design, and the cross-language data contract every port reproduces |
-| [`examples/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.1/dart/examples/README.md) | Full, tested mini-projects behind the fixtures — real code, real tests, real docs |
+| [`doc/quickstart.md`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/dart/packages/verdict_rules/doc/quickstart.md) | The quickstart — core concepts and a full worked example |
+| [`docs/architecture/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/docs/architecture/README.md) | Why it's shaped this way, in depth — type structure, the execution model |
+| [`docs/extending/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/docs/extending/README.md) | Building on top of it from your own code, with no changes here |
+| [`docs/maintenance/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/docs/maintenance/README.md) | Changing this package itself |
+| [`docs/testing/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/docs/testing/README.md) | How the test suite is organized, and what a change needs to prove |
+| [`fixtures/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/fixtures/README.md) | The two worked scenarios — each one's problem, design, and the cross-language data contract every port reproduces |
+| [`examples/`](https://github.com/pawan-vyas/verdict-rules/blob/dart-v0.4.2/dart/examples/README.md) | Full, tested mini-projects behind the fixtures — real code, real tests, real docs |
