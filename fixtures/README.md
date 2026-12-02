@@ -13,6 +13,13 @@
 | [`graduation_verdict/`](graduation_verdict/README.md) | Short-circuiting, vacuous-truth polarity, and emptiness-vs-absence, across a curriculum of subjects, students, and edge-case policies. |
 | [`marketplace_eligibility/`](marketplace_eligibility/README.md) | `Rule<TContext>`'s generic-context design: two typed contexts sharing no fields, one rule reused across both via a `ProjectingRule` adapter, and a dict-context catalog coexisting in the same domain. |
 
+Every language runs both fixtures twice: once through the example's
+asynchronous build, and once through a build made only of synchronous
+rules (see
+[`../docs/extending/synchronous-rules/`](../docs/extending/synchronous-rules/README.md)).
+The data files are the same for both; the two builds must produce the
+same results.
+
 ## Why this directory exists separately from each language's own tree
 
 A scenario's **data and design** (here, in one README per scenario) and

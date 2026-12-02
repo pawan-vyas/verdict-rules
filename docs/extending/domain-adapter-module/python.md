@@ -91,6 +91,40 @@ the same property that lets a plain function satisfy `Rule` with no
 subclassing is what lets `SimpleRateLimiter` satisfy this adapter's own
 contract with no relationship to `VerdictRateLimiter` at all.
 
+## A synchronous rule in the same adapter
+
+A window whose count is already in the context needs nothing to wait for,
+so its rule can be synchronous. It is evaluated on its own with no event
+loop, and it still sits inside an asynchronous composite beside a rule that
+does wait — see
+[`../synchronous-rules/`](../synchronous-rules/README.md):
+
+```python
+import asyncio
+
+from verdict import AndRule, SyncFunctionRule
+
+BURST_QUOTA = 10
+
+
+def burst_under_quota(ctx: dict) -> PredicateOutcome:
+    used = ctx["burst_used"]
+    return PredicateOutcome(passed=used < BURST_QUOTA, data=RateLimitStatus("burst", used, BURST_QUOTA))
+
+
+burst = SyncFunctionRule("burst_under_quota", burst_under_quota)
+print(burst.evaluate_sync({"burst_used": 3}).data)  # RateLimitStatus(window='burst', used=3, quota=10)
+
+
+async def daily_under_quota(ctx: dict) -> PredicateOutcome:
+    await asyncio.sleep(0)  # stands in for a real lookup
+    return PredicateOutcome(passed=ctx["daily_used"] < 1000)
+
+
+gate = AndRule("all_windows", [burst, FunctionRule("daily_under_quota", daily_under_quota)])
+print(asyncio.run(gate.evaluate({"burst_used": 3, "daily_used": 120})).passed)  # True
+```
+
 ## Related
 
 - [`README.md`](README.md) — the language-agnostic scenario this page

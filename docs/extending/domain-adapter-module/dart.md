@@ -114,6 +114,33 @@ explicitly — but the boundary still holds exactly the same way: nothing
 about `SimpleRateLimiter` names or depends on `VerdictRateLimiter`, so
 the swap costs one assignment, not a rewrite.
 
+## A synchronous rule in the same adapter
+
+A window whose count is already in the context needs nothing to wait for,
+so its rule can be synchronous. It is evaluated on its own with no
+future, and it still sits inside an asynchronous composite beside a rule
+that does wait — see
+[`../synchronous-rules/`](../synchronous-rules/README.md):
+
+```dart
+const burstQuota = 10;
+
+final burst = SyncFunctionRule<Context>('burst_under_quota', (ctx) {
+  final used = ctx['burst_used'] as int;
+  return PredicateOutcome(used < burstQuota,
+      data: RateLimitStatus(window: 'burst', used: used, quota: burstQuota));
+});
+
+Future<void> burstAndDaily() async {
+  print(burst.evaluateSync({'burst_used': 3}).data); // RateLimitStatus(window: burst, used: 3, quota: 10)
+
+  final daily = FunctionRule<Context>(
+      'daily_under_quota', (ctx) async => PredicateOutcome((ctx['daily_used'] as int) < 1000));
+  final gate = AndRule<Context>('all_windows', [burst, daily]);
+  print((await gate.evaluate({'burst_used': 3, 'daily_used': 120})).passed); // true
+}
+```
+
 ## Related
 
 - [`README.md`](README.md) — the language-agnostic scenario this page

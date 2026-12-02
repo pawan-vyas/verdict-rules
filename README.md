@@ -246,6 +246,16 @@ graph LR
   while Dart and C# name the interface explicitly the way those
   ecosystems expect.
 
+- **Asynchronous by default, synchronous when nothing waits.** Every rule
+  can wait on I/O, so the default contract is asynchronous. When every
+  check in a decision only reads its facts, a synchronous family —
+  `SyncFunctionRule`, `SyncAndRule`/`SyncOrRule`/`SyncNotRule`,
+  `SyncRulesEngine` — returns the same result directly, with no event
+  loop. A synchronous rule fits any asynchronous composite; an
+  asynchronous rule in a synchronous one is a type error, not a run-time
+  surprise. See
+  [`docs/extending/synchronous-rules/`](docs/extending/synchronous-rules/README.md).
+
 - **A composite tells you what it is made of.** The rules a composite was
   built from are readable before anything runs, under a contract separate
   from the rule contract itself — so a rule *tree* can be listed, audited or
@@ -268,6 +278,7 @@ graph LR
 | [`docs/extending/`](docs/extending/README.md) | Building on top of it from your own code, with no changes here |
 | [`docs/maintenance/`](docs/maintenance/README.md) | Changing this package itself |
 | [`docs/testing/`](docs/testing/README.md) | How the test suite is organized, and what a change needs to prove |
+| [`docs/design/`](docs/design/README.md) | Design records — what was decided for a change, and why |
 | [`docs/future_plan.md`](docs/future_plan.md) | Exploratory feature candidates, and the test used to evaluate one |
 | [`fixtures/README.md`](fixtures/README.md) | The shared inputs and expected outcomes every language must reproduce exactly — the evidence a port is the same engine |
 | [`python/examples/README.md`](python/examples/README.md) | Full, tested mini-projects behind the fixtures — real code, real tests, real docs. Every language ships the same two under its own `examples/` |

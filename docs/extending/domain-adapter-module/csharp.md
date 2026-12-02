@@ -95,6 +95,32 @@ exactly the same way: nothing about `SimpleRateLimiter` names or depends
 on `VerdictRateLimiter`, so the swap costs one assignment, not a
 rewrite.
 
+## A synchronous rule in the same adapter
+
+A window whose count is already in the context needs nothing to wait for,
+so its rule can be synchronous. It is evaluated on its own with no task,
+and it still sits inside an asynchronous composite beside a rule that does
+wait — see [`../synchronous-rules/`](../synchronous-rules/README.md):
+
+```csharp
+const int BurstQuota = 10;
+
+var burst = new SyncFunctionRule("burst_under_quota", ctx =>
+{
+    var used = (int)ctx["burst_used"]!;
+    return new PredicateOutcome(used < BurstQuota, data: new RateLimitStatus("burst", used, BurstQuota));
+});
+Console.WriteLine(burst.Evaluate(new Dictionary<string, object?> { ["burst_used"] = 3 }).Data); // RateLimitStatus { Window = burst, Used = 3, Quota = 10 }
+
+var daily = new FunctionRule("daily_under_quota", async (ctx, ct) =>
+{
+    await Task.Yield(); // stands in for a real lookup
+    return new PredicateOutcome((int)ctx["daily_used"]! < 1000);
+});
+var gate = new AndRule("all_windows", [burst, daily]);
+Console.WriteLine((await gate.EvaluateAsync(new Dictionary<string, object?> { ["burst_used"] = 3, ["daily_used"] = 120 })).Passed); // True
+```
+
 ## Related
 
 - [`README.md`](README.md) — the language-agnostic scenario this page
