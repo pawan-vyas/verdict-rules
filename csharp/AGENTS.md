@@ -44,6 +44,17 @@ Read that first.
   **methods, not properties** — this SDK alone spells them that way, because a
   get-only collection property is walked by `System.Text.Json` and every
   reflective logger.
+- **Synchronous rules are their own types.** `ISyncRule<TContext>`
+  extends `IRule<TContext>` with `RuleResult Evaluate(TContext)`;
+  `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`, `SyncNotRule` and
+  `SyncRulesEngine` (with dictionary-context twins) accept only it, and
+  each evaluator has `Evaluate` beside `EvaluateAsync`. An `IRule<T>` in a
+  synchronous position is a compile error — `SyncTypeCheckTests` proves it
+  with Roslyn. A synchronous rule's `EvaluateAsync` checks its token once
+  and returns `Evaluate`'s result as a completed task; a throw becomes a
+  faulted task, never a throw at the call. Never reach a synchronous
+  result through `.Result` or `GetAwaiter().GetResult()` on the
+  asynchronous form.
 
 ## Be precise about structural typing
 
@@ -70,6 +81,10 @@ than duplicating it.
 
 ## Conventions
 
+- A shipped synchronous rule implements both forms through the internal
+  `SyncRules.EvaluateAsCompletedValue`, and keeps one sequential loop per
+  form in `SequentialEvaluator` (`EvaluateSteps`, `EvaluateStepsAsync`),
+  both returning through the same decider and result builder.
 - A shipped rule implements the internal `IValueRule<TContext>` explicitly,
   and a shipped composite or evaluator reaches each sub-rule through
   `EvaluateAsValueAsync`, so a tree of shipped rules over synchronous

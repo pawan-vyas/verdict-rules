@@ -25,7 +25,14 @@ public sealed class AtLeastNRule(string name, IReadOnlyList<IRule> rules, int mi
     /// <summary>How many sub-rules must pass. Exposed for StructuralInvariants' own short-circuit-timing proof.</summary>
     public int Minimum { get; } = minimum;
 
-    private readonly SequentialEvaluator<IReadOnlyDictionary<string, object?>> _evaluator = new(
+    private readonly SequentialEvaluator<IReadOnlyDictionary<string, object?>> _evaluator = Evaluator(minimum);
+
+    /// <summary>
+    /// The evaluator this rule and <see cref="SyncAtLeastNRule"/> share: it
+    /// decides as soon as <paramref name="minimum"/> is met, or can no longer
+    /// be reached.
+    /// </summary>
+    internal static SequentialEvaluator<IReadOnlyDictionary<string, object?>> Evaluator(int minimum) => new(
         decider: (latest, soFar, total) =>
         {
             var passed = soFar.Count(r => r.Passed);

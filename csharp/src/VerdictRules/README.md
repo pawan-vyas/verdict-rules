@@ -138,6 +138,13 @@ one everybody thinks of first.
   `GetFailingLeaves()` walk it recursively for you — methods rather than
   properties, so a reflection-based serializer or structured logger never
   traverses them.
+- **A synchronous family for checks that never wait.** `SyncFunctionRule`
+  wraps a predicate that returns a `PredicateOutcome` directly;
+  `SyncAndRule`/`SyncOrRule`/`SyncNotRule` and `SyncRulesEngine` evaluate
+  with `Evaluate()` and the synchronous run modes, returning results with
+  no task and the same results the asynchronous rules return. Each is also
+  an `IRule`, so it fits any asynchronous composite; an asynchronous rule
+  in a synchronous one is a compile error.
 - **Zero runtime dependencies.**
 
 ## Where to go next

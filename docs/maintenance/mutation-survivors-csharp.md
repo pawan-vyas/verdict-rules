@@ -8,19 +8,19 @@
 > the run itself is
 > [`../../scripts/run_mutation_csharp.sh`](../../scripts/run_mutation_csharp.sh).
 
-## Score: 195/197 killed (99.0%), two survivors, zero real gaps
+## Score: 235/240 killed (97.9%), five survivors, zero real gaps
 
 [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/)
 against [`csharp/src/VerdictRules/`](../../csharp/src/VerdictRules/), through
-the 191-test suite in
+the 527-test suite in
 [`csharp/tests/VerdictRules.Tests/`](../../csharp/tests/VerdictRules.Tests/).
-275 mutants are generated; 46 fail to compile and 32 are dropped by Stryker's
-own already-covered-block filter, leaving 197 actually tested.
+345 mutants are generated; 67 fail to compile and 38 are dropped by Stryker's
+own already-covered-block filter, leaving 240 actually tested.
 
-Both survivors are in
-[`ShortCircuitEvaluator.cs`](../../csharp/src/VerdictRules/ShortCircuitEvaluator.cs),
-and neither is a gap: one is provably equivalent, the other is caught by four
-existing tests that Stryker's test selection does not attribute to it.
+All five survivors are provably equivalent. One is in
+[`ShortCircuitEvaluator.cs`](../../csharp/src/VerdictRules/ShortCircuitEvaluator.cs);
+the other four are one mutant repeated in each synchronous rule's
+asynchronous form.
 
 ## Equivalent: the decider returning `null` instead of the exhausted verdict
 
@@ -43,29 +43,32 @@ its own, this mutant becomes distinguishable and needs a test** -- the
 post-loop branch names every evaluated child, where the in-loop branch names
 only the one that stopped it.
 
-## Caught by four tests, mis-attributed by Stryker: the vacuous polarity
+## Equivalent: `ConfigureAwait(true)` on an already-completed value
 
-Line 46, `LogicalNotExpression` -- `vacuousResult: !stopOn` becomes
-`vacuousResult: stopOn`.
+`SyncFunctionRuleT.cs`, `SyncAndRuleT.cs`, `SyncOrRuleT.cs` and
+`SyncNotRuleT.cs`, `Boolean mutation` -- in each synchronous rule's
+`EvaluateAsync`, `ConfigureAwait(false)` becomes `ConfigureAwait(true)`.
 
-Not equivalent at all: it inverts vacuous truth, so `AndRule([])` would fail
-and `OrRule([])` would pass. Reverting it by hand fails four existing tests
-(`AndRuleTests.EmptyRuleListVacuouslyPasses`,
-`OrRuleTests.EmptyRuleListVacuouslyFails`,
-`RunGroupTests.EmptyCompositeStillPassesVacuously`,
-`MixedCompositeTreeTests.AGenuinelyVacuousCompositeNestedInsideALargerFailingTree`).
+`EvaluateAsync` awaits `EvaluateAsCompletedValue`, which either throws
+before returning (a cancelled token, or the synchronous evaluation's own
+exception) or returns `new ValueTask<RuleResult>(result)` -- a value that is
+already complete. Awaiting a completed `ValueTask` continues synchronously
+on the same stack and never schedules a continuation, so there is no
+synchronization context for `ConfigureAwait` to choose between, and no
+input on which the two spellings behave differently. This is the opposite
+of the `ConfigureAwait` mutants described below, which were real: those
+await sites can suspend, and these cannot.
 
-It survives Stryker because of `CoverageBasedTest` selection combined with
-this package's own shared-instance idiom: `AndRule`/`OrRule` each hold a
-`private static readonly ShortCircuitEvaluator<TContext>` constructed at type
-initialization, before any individual test runs, so coverage attributes the
-constructor's own line to whichever test first triggered that type's
-initialization rather than to the vacuous-truth tests that actually exercise
-it. Confirmed deterministic -- re-running with `--disable-bail` produces the
-identical survivor set.
+The `ConfigureAwait(false)` stays, because the package convention is that
+every `await` in library code carries it; a site that could later start
+suspending then needs no second edit. **If a synchronous rule's
+asynchronous form ever awaits something that can be pending, these
+mutants become distinguishable and need a `ContextCaptureTests` case.**
 
-Listed here rather than as equivalent, because it is not equivalent. The
-suite does catch it; the tool does not credit the tests that do.
+An earlier run listed `vacuousResult: !stopOn` -> `stopOn` as caught by
+four tests that Stryker did not credit. That mutant is now killed and
+credited, because the synchronous composites' tests exercise the vacuous
+polarity through the same evaluator constructor.
 
 ## What a previous run got wrong, and what fixed it
 

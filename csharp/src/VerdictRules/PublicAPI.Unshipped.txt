@@ -3,6 +3,9 @@ VerdictRules.AndRule.SubRules.get -> System.Collections.Generic.IReadOnlyList<Ve
 VerdictRules.AndRule<TContext>.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>!
 VerdictRules.ICompositeRule<TContext>
 VerdictRules.ICompositeRule<TContext>.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>!
+VerdictRules.ISyncRule
+VerdictRules.ISyncRule<TContext>
+VerdictRules.ISyncRule<TContext>.Evaluate(TContext context) -> VerdictRules.RuleResult!
 VerdictRules.NotRule
 VerdictRules.NotRule.EvaluateAsync(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
 VerdictRules.NotRule.Group.get -> string?
@@ -31,19 +34,109 @@ VerdictRules.RuleResult.SubResults.get -> System.Collections.Generic.IReadOnlyLi
 VerdictRules.RunResult.GetFailingLeaves() -> System.Collections.Generic.IReadOnlyList<VerdictRules.RuleResult!>!
 VerdictRules.RunResult.GetLeaves() -> System.Collections.Generic.IReadOnlyList<VerdictRules.RuleResult!>!
 VerdictRules.SequentialEvaluator<TContext>
+VerdictRules.SequentialEvaluator<TContext>.Evaluate(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule<TContext>!>! rules, TContext context) -> VerdictRules.RuleResult!
 VerdictRules.SequentialEvaluator<TContext>.EvaluateAsync(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>! rules, TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
 VerdictRules.SequentialEvaluator<TContext>.SequentialEvaluator(VerdictRules.StepDecider! decider, bool vacuousResult) -> void
 VerdictRules.ShortCircuitEvaluator<TContext>
+VerdictRules.ShortCircuitEvaluator<TContext>.Evaluate(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule<TContext>!>! rules, TContext context) -> VerdictRules.RuleResult!
 VerdictRules.ShortCircuitEvaluator<TContext>.EvaluateAsync(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>! rules, TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
 VerdictRules.ShortCircuitEvaluator<TContext>.ShortCircuitEvaluator(bool stopOn) -> void
 VerdictRules.StepDecider
+VerdictRules.SyncAndRule
+VerdictRules.SyncAndRule.Evaluate(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RuleResult!
+VerdictRules.SyncAndRule.EvaluateAsync(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncAndRule.Group.get -> string?
+VerdictRules.SyncAndRule.Name.get -> string!
+VerdictRules.SyncAndRule.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!>!
+VerdictRules.SyncAndRule.SyncAndRule(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule!>! rules, string? group = null) -> void
+VerdictRules.SyncAndRule<TContext>
+VerdictRules.SyncAndRule<TContext>.Evaluate(TContext context) -> VerdictRules.RuleResult!
+VerdictRules.SyncAndRule<TContext>.EvaluateAsync(TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncAndRule<TContext>.Group.get -> string?
+VerdictRules.SyncAndRule<TContext>.Name.get -> string!
+VerdictRules.SyncAndRule<TContext>.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>!
+VerdictRules.SyncAndRule<TContext>.SyncAndRule(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule<TContext>!>! rules, string? group = null) -> void
+VerdictRules.SyncFunctionRule
+VerdictRules.SyncFunctionRule.Evaluate(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RuleResult!
+VerdictRules.SyncFunctionRule.EvaluateAsync(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncFunctionRule.Group.get -> string?
+VerdictRules.SyncFunctionRule.Name.get -> string!
+VerdictRules.SyncFunctionRule.SyncFunctionRule(string! name, VerdictRules.SyncRulePredicate! predicate, string? group = null) -> void
+VerdictRules.SyncFunctionRule<TContext>
+VerdictRules.SyncFunctionRule<TContext>.Evaluate(TContext context) -> VerdictRules.RuleResult!
+VerdictRules.SyncFunctionRule<TContext>.EvaluateAsync(TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncFunctionRule<TContext>.Group.get -> string?
+VerdictRules.SyncFunctionRule<TContext>.Name.get -> string!
+VerdictRules.SyncFunctionRule<TContext>.SyncFunctionRule(string! name, VerdictRules.SyncRulePredicate<TContext>! predicate, string? group = null) -> void
+VerdictRules.SyncNotRule
+VerdictRules.SyncNotRule.Evaluate(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RuleResult!
+VerdictRules.SyncNotRule.EvaluateAsync(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncNotRule.Group.get -> string?
+VerdictRules.SyncNotRule.Name.get -> string!
+VerdictRules.SyncNotRule.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!>!
+VerdictRules.SyncNotRule.SyncNotRule(string! name, VerdictRules.ISyncRule! rule, string? group = null) -> void
+VerdictRules.SyncNotRule<TContext>
+VerdictRules.SyncNotRule<TContext>.Evaluate(TContext context) -> VerdictRules.RuleResult!
+VerdictRules.SyncNotRule<TContext>.EvaluateAsync(TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncNotRule<TContext>.Group.get -> string?
+VerdictRules.SyncNotRule<TContext>.Name.get -> string!
+VerdictRules.SyncNotRule<TContext>.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>!
+VerdictRules.SyncNotRule<TContext>.SyncNotRule(string! name, VerdictRules.ISyncRule<TContext>! rule, string? group = null) -> void
+VerdictRules.SyncOrRule
+VerdictRules.SyncOrRule.Evaluate(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RuleResult!
+VerdictRules.SyncOrRule.EvaluateAsync(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncOrRule.Group.get -> string?
+VerdictRules.SyncOrRule.Name.get -> string!
+VerdictRules.SyncOrRule.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!>!
+VerdictRules.SyncOrRule.SyncOrRule(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule!>! rules, string? group = null) -> void
+VerdictRules.SyncOrRule<TContext>
+VerdictRules.SyncOrRule<TContext>.Evaluate(TContext context) -> VerdictRules.RuleResult!
+VerdictRules.SyncOrRule<TContext>.EvaluateAsync(TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.RuleResult!>!
+VerdictRules.SyncOrRule<TContext>.Group.get -> string?
+VerdictRules.SyncOrRule<TContext>.Name.get -> string!
+VerdictRules.SyncOrRule<TContext>.SubRules.get -> System.Collections.Generic.IReadOnlyList<VerdictRules.IRule<TContext>!>!
+VerdictRules.SyncOrRule<TContext>.SyncOrRule(string! name, System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule<TContext>!>! rules, string? group = null) -> void
+VerdictRules.SyncRulePredicate
+VerdictRules.SyncRulePredicate<TContext>
+VerdictRules.SyncRulesEngine
+VerdictRules.SyncRulesEngine.GroupNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+VerdictRules.SyncRulesEngine.RuleNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+VerdictRules.SyncRulesEngine.RunAll(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RunResult!
+VerdictRules.SyncRulesEngine.RunGroup(string! group, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RunResult!
+VerdictRules.SyncRulesEngine.RunNamed(string! name, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RuleResult!
+VerdictRules.SyncRulesEngine.SyncRulesEngine(System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule!>! rules) -> void
+VerdictRules.SyncRulesEngine.TryRunGroup(string! group, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RunResult?
+VerdictRules.SyncRulesEngine.TryRunNamed(string! name, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.RuleResult?
+VerdictRules.SyncRulesEngine<TContext>
+VerdictRules.SyncRulesEngine<TContext>.GroupNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+VerdictRules.SyncRulesEngine<TContext>.RuleNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+VerdictRules.SyncRulesEngine<TContext>.RunAll(TContext context) -> VerdictRules.RunResult!
+VerdictRules.SyncRulesEngine<TContext>.RunGroup(string! group, TContext context) -> VerdictRules.RunResult!
+VerdictRules.SyncRulesEngine<TContext>.RunNamed(string! name, TContext context) -> VerdictRules.RuleResult!
+VerdictRules.SyncRulesEngine<TContext>.SyncRulesEngine(System.Collections.Generic.IReadOnlyList<VerdictRules.ISyncRule<TContext>!>! rules) -> void
+VerdictRules.SyncRulesEngine<TContext>.TryRunGroup(string! group, TContext context) -> VerdictRules.RunResult?
+VerdictRules.SyncRulesEngine<TContext>.TryRunNamed(string! name, TContext context) -> VerdictRules.RuleResult?
 const VerdictRules.AndRule<TContext>.VacuousResult = true -> bool
 const VerdictRules.OrRule<TContext>.VacuousResult = false -> bool
+const VerdictRules.SyncAndRule<TContext>.VacuousResult = true -> bool
+const VerdictRules.SyncOrRule<TContext>.VacuousResult = false -> bool
 override VerdictRules.NotRule.ToString() -> string!
 override VerdictRules.NotRule<TContext>.ToString() -> string!
 override VerdictRules.PredicateOutcome.ToString() -> string!
 override VerdictRules.SequentialEvaluator<TContext>.ToString() -> string!
 override VerdictRules.ShortCircuitEvaluator<TContext>.ToString() -> string!
+override VerdictRules.SyncAndRule.ToString() -> string!
+override VerdictRules.SyncAndRule<TContext>.ToString() -> string!
+override VerdictRules.SyncFunctionRule.ToString() -> string!
+override VerdictRules.SyncFunctionRule<TContext>.ToString() -> string!
+override VerdictRules.SyncNotRule.ToString() -> string!
+override VerdictRules.SyncNotRule<TContext>.ToString() -> string!
+override VerdictRules.SyncOrRule.ToString() -> string!
+override VerdictRules.SyncOrRule<TContext>.ToString() -> string!
+override VerdictRules.SyncRulesEngine.ToString() -> string!
+override VerdictRules.SyncRulesEngine<TContext>.ToString() -> string!
 virtual VerdictRules.RulePredicate.Invoke(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.PredicateOutcome!>!
 virtual VerdictRules.RulePredicate<TContext>.Invoke(TContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VerdictRules.PredicateOutcome!>!
 virtual VerdictRules.StepDecider.Invoke(VerdictRules.RuleResult! latest, System.Collections.Generic.IReadOnlyList<VerdictRules.RuleResult!>! soFar, int total) -> bool?
+virtual VerdictRules.SyncRulePredicate.Invoke(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! context) -> VerdictRules.PredicateOutcome!
+virtual VerdictRules.SyncRulePredicate<TContext>.Invoke(TContext context) -> VerdictRules.PredicateOutcome!

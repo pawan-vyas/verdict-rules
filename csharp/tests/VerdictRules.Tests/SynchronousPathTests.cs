@@ -77,6 +77,22 @@ public class SynchronousPathTests
     }
 
     [Fact]
+    public async Task ACompositeReachesASynchronousRuleWithoutTheRulesTask()
+    {
+        var leaf = new SyncFunctionRule<int>("leaf", _ => new PredicateOutcome(true));
+        var shipped = new AndRule<int>("all", [leaf, leaf, leaf, leaf, leaf]);
+        var opaque = new AndRule<int>("all", [.. Enumerable.Repeat<IRule<int>>(new Opaque<int>(leaf), 5)]);
+
+        Assert.Equal(Shape(await opaque.EvaluateAsync(0)), Shape(await shipped.EvaluateAsync(0)));
+        var throughValuePath = await BytesPerRunAsync(() => shipped.EvaluateAsync(0));
+        var throughTasks = await BytesPerRunAsync(() => opaque.EvaluateAsync(0));
+
+        // The opaque wrapper hands back the synchronous rule's public task, so
+        // the only difference is the five tasks the value path does not allocate.
+        Assert.True(throughValuePath < throughTasks, $"value path {throughValuePath} B, tasks {throughTasks} B");
+    }
+
+    [Fact]
     public async Task ANegationReachesAShippedRuleWithoutItsTask()
     {
         var leaf = Ready("leaf");
