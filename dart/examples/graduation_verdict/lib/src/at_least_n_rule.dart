@@ -27,16 +27,7 @@ class AtLeastNRule implements Rule<Context> {
       // this rule's sub-rules -- and its verdict -- after construction.
       : _rules = List.unmodifiable(rules),
         _minimum = minimum,
-        _evaluator = SequentialEvaluator<Context>(
-          decider: (latest, soFar, total) {
-            final passed = soFar.where((r) => r.passed).length;
-            if (passed >= minimum) return true;
-            final remaining = total - soFar.length;
-            if (passed + remaining < minimum) return false;
-            return soFar.length == total ? false : null;
-          },
-          vacuousResult: minimum <= 0,
-        );
+        _evaluator = atLeastNEvaluator(minimum);
 
   @override
   Future<RuleResult> evaluate(Context context) async {
@@ -54,3 +45,17 @@ class AtLeastNRule implements Rule<Context> {
     );
   }
 }
+
+/// The evaluator [AtLeastNRule] and `SyncAtLeastNRule` share: it decides as
+/// soon as [minimum] is met, or can no longer be reached.
+SequentialEvaluator<Context> atLeastNEvaluator(int minimum) =>
+    SequentialEvaluator<Context>(
+      decider: (latest, soFar, total) {
+        final passed = soFar.where((r) => r.passed).length;
+        if (passed >= minimum) return true;
+        final remaining = total - soFar.length;
+        if (passed + remaining < minimum) return false;
+        return soFar.length == total ? false : null;
+      },
+      vacuousResult: minimum <= 0,
+    );

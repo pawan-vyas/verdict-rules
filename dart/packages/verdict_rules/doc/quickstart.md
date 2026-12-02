@@ -31,6 +31,11 @@
   first pass).
 - **`NotRule`** — wraps exactly one rule and inverts it: it passes when
   that rule fails. One child, so it has no vacuous case.
+- **`SyncFunctionRule`**, **`SyncAndRule`** / **`SyncOrRule`** /
+  **`SyncNotRule`**, **`SyncRulesEngine`** — the synchronous siblings, for
+  checks that never wait: a plain (non-`async`) predicate, and
+  `evaluateSync()` / the `run*Sync` modes return results with no future.
+  Each is also a `Rule`, so it fits any asynchronous composite too.
 - **`RulesEngine`** — holds a set of rules and runs them three ways:
   `runAll` (every rule, full diagnostic picture — deliberately does
   **not** short-circuit), `runNamed` (one specific rule by name),
@@ -211,6 +216,32 @@ out as `Rule<Context>` rather than being what you get by forgetting.
 covers the mechanics;
 [`extending/reusing-a-rule-across-contexts/`](../../../../docs/extending/reusing-a-rule-across-contexts/README.md)
 covers when dict-context is the better answer.
+
+## Synchronous rules
+
+When no check waits on anything, write plain predicates and evaluate with
+no future:
+
+```dart
+import 'package:verdict_rules/verdict_rules.dart';
+
+void main() {
+  final freeShipping = SyncAndRule<Context>('free_shipping', [
+    SyncFunctionRule('total_met', (ctx) => PredicateOutcome((ctx['total'] as num) >= 50)),
+    SyncFunctionRule('is_member', (ctx) => PredicateOutcome(ctx['isMember'] == true)),
+  ]);
+
+  final result = freeShipping.evaluateSync({'total': 75, 'isMember': false});
+  print(result.passed); // false
+  print(result.failingLeaves.first.ruleName); // is_member
+}
+```
+
+The result is the same, field by field, as the asynchronous rules
+return. A synchronous rule also sits inside an `AndRule` beside
+asynchronous ones; a `FunctionRule` inside a `SyncAndRule` is a compile
+error. See
+[`extending/synchronous-rules/`](../../../../docs/extending/synchronous-rules/README.md).
 
 ## Next: build rules from your own configuration, not just hard-coded ones
 

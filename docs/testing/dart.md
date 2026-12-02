@@ -16,7 +16,7 @@ dart analyze                     # must report no issues
 dart test
 ```
 
-153 tests. `analysis_options.yaml` enables strict casts, inference and raw
+224 tests. `analysis_options.yaml` enables strict casts, inference and raw
 types, so `dart analyze` reporting clean is part of the suite rather than a
 separate nicety. `dart test` imports `lib/verdict_rules.dart` straight from
 source, the same as Python — unlike JS, which needs a build first.
@@ -24,8 +24,8 @@ source, the same as Python — unlike JS, which needs a build first.
 No coverage tool is wired in. The measure that exists instead is the
 survivor list in
 [`../maintenance/mutation-survivors-dart.md`](../maintenance/mutation-survivors-dart.md),
-and **it needs reading before trusting its own headline**: 57/57 mutants
-detected, but the tool generates 57 mutations where mutmut generates 242
+and **it needs reading before trusting its own headline**: 112/112 mutants
+detected, but the tool generates 112 mutations where mutmut generates 462
 against comparable source. It has no ternary rule at all, so every derived
 accessor in this language is unverified by mutation testing. The oracle
 suite in the example project below is what actually guards them.
@@ -42,6 +42,8 @@ suite in the example project below is what actually guards them.
 | `generics_test.dart` | 9 | A typed, non-dict context through every primitive |
 | `serialization_test.dart` | 7 | `toJson()`/`jsonEncode`, and that size stays linear in depth |
 | `dart_idioms_test.dart` | 3 | Structural typing for function types, and explicit `implements` for a class |
+| `sync_rule_test.dart` | 52 | The synchronous family in both forms, `SyncRulesEngine`, and a differential suite against `FunctionRule` over all 128 leaf combinations |
+| `sync_rule_type_check_test.dart` | 14 | Runs the analyzer over sample programs: every shape that puts an asynchronous rule or predicate in a synchronous position is a compile error, and the allowed shapes are not |
 
 **`rule_test.dart` and `engine_test.dart` are the portable contract suite** —
 the two files to check when auditing this package against Python's own
@@ -162,6 +164,9 @@ graph LR
 | `failingLeaves` is an independent recursion | `failingLeaves`, `mixed composite tree` (`result_test.dart`) |
 | `decidedBy` is one level, non-recursive | `RuleResult.decidedBy` (`composition_test.dart`) |
 | Copy-on-construct, and unmodifiable stored lists | `immutability_test.dart` |
+| The synchronous family returns what the asynchronous one returns | `differential: the synchronous family against FunctionRule` (`sync_rule_test.dart`); `synchronous_build_test.dart` in both examples |
+| An asynchronous rule in a synchronous tree does not compile | `sync_rule_type_check_test.dart` |
+| A synchronous rule's asynchronous form never throws at the call | `SyncFunctionRule` › `evaluate never throws at the call and fails the future instead` (`sync_rule_test.dart`) |
 | A result encodes, and size is linear in depth | `serialization_test.dart` |
 
 Confirmed to actually bite, not just present: the fallback-matrix test is

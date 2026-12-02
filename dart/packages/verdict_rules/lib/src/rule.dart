@@ -1,4 +1,5 @@
 import 'result.dart';
+import 'sync_rule.dart';
 
 /// The context passed to every rule when no more specific type is declared.
 typedef Context = Map<String, Object?>;
@@ -180,6 +181,18 @@ class SequentialEvaluator<TContext> {
       _evaluateSteps(
           _decider, _vacuousResult, _genericResult, name, rules, context);
 
+  /// The synchronous form of [evaluate]: the same result, order,
+  /// short-circuit and vacuous result, from the same decider and the same
+  /// result builder, returned at once. An exception from a sub-rule
+  /// propagates from this call.
+  RuleResult evaluateSync(
+    String name,
+    List<SyncRule<TContext>> rules,
+    TContext context,
+  ) =>
+      _evaluateStepsSync(
+          _decider, _vacuousResult, _genericResult, name, rules, context);
+
   @override
   String toString() => 'SequentialEvaluator<$TContext>';
 }
@@ -217,6 +230,33 @@ Future<RuleResult> _evaluateSteps<TContext>(
   final soFar = <RuleResult>[];
   for (final rule in rules) {
     final latest = await rule.evaluate(context);
+    soFar.add(latest);
+    final early = decider(latest, soFar, rules.length);
+    if (early != null) {
+      return build(name, soFar, early, rules.length);
+    }
+  }
+  final decided = decider(soFar.last, soFar, rules.length);
+  return build(name, soFar, decided ?? vacuousResult, rules.length);
+}
+
+/// The synchronous twin of [_evaluateSteps]: the same loop, the same decider
+/// and the same builder, over synchronous rules, without a future.
+RuleResult _evaluateStepsSync<TContext>(
+  StepDecider decider,
+  bool vacuousResult,
+  _ResultBuilder build,
+  String name,
+  List<SyncRule<TContext>> rules,
+  TContext context,
+) {
+  if (rules.isEmpty) {
+    return build(name, const [], vacuousResult, 0);
+  }
+
+  final soFar = <RuleResult>[];
+  for (final rule in rules) {
+    final latest = rule.evaluateSync(context);
     soFar.add(latest);
     final early = decider(latest, soFar, rules.length);
     if (early != null) {
@@ -305,6 +345,17 @@ class ShortCircuitEvaluator<TContext> {
     TContext context,
   ) =>
       _evaluateSteps(_decider, !_stopOn, _build, name, rules, context);
+
+  /// The synchronous form of [evaluate]: the same result, with
+  /// [RuleResult.decidedBy] recomputed from `stopOn` by the same builder,
+  /// returned at once. An exception from a sub-rule propagates from this
+  /// call.
+  RuleResult evaluateSync(
+    String name,
+    List<SyncRule<TContext>> rules,
+    TContext context,
+  ) =>
+      _evaluateStepsSync(_decider, !_stopOn, _build, name, rules, context);
 
   @override
   String toString() => 'ShortCircuitEvaluator<$TContext> (stopOn: $_stopOn)';

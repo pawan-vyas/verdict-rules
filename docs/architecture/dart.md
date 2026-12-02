@@ -221,6 +221,75 @@ a composite's own `data` (a `List<RuleResult>` of sub-results, each
 possibly carrying an unrelated domain object in its own `data`) already
 contradicts.
 
+## Synchronous rules, concretely
+
+The synchronous family (see [`README.md`](README.md)'s "Synchronous
+rules") lives in `lib/src/sync_rule.dart` and uses the `Sync` suffix the
+Dart platform uses (`readAsStringSync`):
+
+```mermaid
+classDiagram
+    class Rule~TContext~ {
+        <<Interface>>
+        +evaluate(TContext context)* Future~RuleResult~
+    }
+    class SyncRule~TContext~ {
+        <<Interface>>
+        +evaluateSync(TContext context)* RuleResult
+    }
+    class SyncFunctionRule~TContext~ {
+        -predicate: SyncRulePredicate~TContext~
+        +evaluateSync(TContext context) RuleResult
+    }
+    class SyncAndRule~TContext~ {
+        +vacuousResult = true
+        +evaluateSync(TContext context) RuleResult
+    }
+    class SyncOrRule~TContext~ {
+        +vacuousResult = false
+        +evaluateSync(TContext context) RuleResult
+    }
+    class SyncNotRule~TContext~ {
+        +evaluateSync(TContext context) RuleResult
+    }
+    class ShortCircuitEvaluator~TContext~ {
+        +evaluate(name, rules, context) Future~RuleResult~
+        +evaluateSync(name, List~SyncRule~ rules, context) RuleResult
+    }
+    class SyncRulesEngine~TContext~ {
+        +runAllSync(context) RunResult
+        +runNamedSync(name, context) RuleResult
+        +tryRunNamedSync(name, context) RuleResult?
+        +runGroupSync(group, context) RunResult
+        +tryRunGroupSync(group, context) RunResult?
+    }
+
+    Rule <|-- SyncRule
+    SyncRule <|.. SyncFunctionRule
+    SyncRule <|.. SyncAndRule
+    SyncRule <|.. SyncOrRule
+    SyncRule <|.. SyncNotRule
+    SyncAndRule o-- SyncRule : sub-rules
+    SyncOrRule o-- SyncRule : sub-rules
+    SyncNotRule o-- SyncRule : the one negated rule
+    SyncAndRule ..> ShortCircuitEvaluator : evaluateSync
+    SyncOrRule ..> ShortCircuitEvaluator : evaluateSync
+    SyncRulesEngine o-- SyncRule : holds
+```
+
+- **`SyncRule<T>` is an `abstract interface class` implementing
+  `Rule<T>`**, like `Rule`, so a consumer implements it and never extends
+  it. A `Rule<T>` is not a `SyncRule<T>`, and an `async` predicate's
+  `Future<PredicateOutcome>` is not a `PredicateOutcome`, so both
+  mistakes are compile errors. `sync_rule_type_check_test.dart` runs the
+  analyzer over sample programs and requires an error for every rejected
+  shape, and none for the accepted ones.
+- **`evaluate` is `async` and returns `evaluateSync`'s result**, so a
+  throw fails the future, never throws at the call.
+- **One decider, one builder.** `_evaluateSteps` and `_evaluateStepsSync`
+  drive the same decider and builder. `RulesEngine` and `SyncRulesEngine`
+  share one internal `RuleIndex`.
+
 ## Execution model, concretely
 
 `AndRule`/`OrRule` evaluate their sub-rules with a plain `for` loop and
@@ -238,12 +307,12 @@ The decision tree for which of these to reach for, and why, is in
 [`README.md`](README.md#three-ways-to-run-rules-and-when-each-is-the-right-one)
 — the same shape for every language. This SDK's own method names:
 
-| Mode | Dart method |
-| --- | --- |
-| A composite's own evaluate | `AndRule`/`OrRule`.`evaluate()` |
-| Run everything the engine holds | `RulesEngine.runAll()` |
-| Look up one rule — strict / non-throwing | `runNamed()` / `tryRunNamed()` |
-| Look up one named group — strict / non-throwing | `runGroup()` / `tryRunGroup()` |
+| Mode | Dart method | Synchronous sibling |
+| --- | --- | --- |
+| A composite's own evaluate | `AndRule`/`OrRule`.`evaluate()` | `SyncAndRule`/`SyncOrRule`.`evaluateSync()` |
+| Run everything the engine holds | `RulesEngine.runAll()` | `SyncRulesEngine.runAllSync()` |
+| Look up one rule — strict / non-throwing | `runNamed()` / `tryRunNamed()` | `runNamedSync()` / `tryRunNamedSync()` |
+| Look up one named group — strict / non-throwing | `runGroup()` / `tryRunGroup()` | `runGroupSync()` / `tryRunGroupSync()` |
 
 ## Extensibility, concretely
 

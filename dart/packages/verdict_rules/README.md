@@ -110,6 +110,13 @@ one everybody thinks of first.
   `RuleResult.subResults` instead — only what actually ran, never padded,
   never flattened. `RuleResult.leaves` / `RuleResult.failingLeaves` give the
   flattened view across any depth.
+- **A synchronous family for checks that never wait.** `SyncFunctionRule`
+  wraps a plain (non-`async`) predicate; `SyncAndRule`/`SyncOrRule`/
+  `SyncNotRule` and `SyncRulesEngine` evaluate with `evaluateSync()` and
+  the `run*Sync` modes, returning results with no future and the same
+  results the asynchronous rules return. Each is also a `Rule`, so it fits
+  any asynchronous composite; an asynchronous rule in a synchronous one is
+  a compile error.
 - **Zero runtime dependencies.**
 
 ## Where to go next
