@@ -261,8 +261,9 @@ graph LR
 >    composite, evaluator member or engine accepts only the synchronous
 >    contract, so a tree that could be pending does not compile (C#,
 >    Dart) or type-check (TypeScript, Python under pyright). JavaScript
->    has no checker, so its synchronous composites and members also throw
->    a `TypeError` at construction or at the call, before any rule runs.
+>    and Python can run without a checker, so their synchronous composites,
+>    evaluator members and engines also throw a `TypeError` at
+>    construction or at the call, before any rule runs.
 
 **Same results, by construction.** For the same rules and context, the
 synchronous form returns a result equal field by field — verdict,

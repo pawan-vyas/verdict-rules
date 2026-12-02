@@ -52,7 +52,7 @@ print(asyncio.run(mixed.evaluate(Person(age=21, country="nz"))).passed)  # True
 The reverse — a `FunctionRule` inside a `SyncAndRule`, or passed to
 `ShortCircuitEvaluator.evaluate_sync` — is rejected by pyright in strict
 mode (protocol member `evaluate_sync` missing). Without a type checker it
-raises `AttributeError` when evaluation reaches it.
+raises `TypeError` at construction or at the call, before any rule runs.
 
 ## Your own synchronous rule
 

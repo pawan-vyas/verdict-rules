@@ -9,14 +9,14 @@
 > the run itself is
 > [`../../scripts/run_mutation_python.sh`](../../scripts/run_mutation_python.sh).
 
-## Score: 462/462 killed (100%), no survivors
+## Score: 505/505 killed (100%), no survivors
 
 mutmut 3.8.0, against `python/packages/verdict-rules/src/verdict/`:
 
 | Module | Mutants | Survivors |
 | :-- | --: | --: |
-| `rule.py` | 266 | 0 |
-| `sync_rule.py` | 108 | 0 |
+| `rule.py` | 290 | 0 |
+| `sync_rule.py` | 127 | 0 |
 | `engine.py` | 45 | 0 |
 | `result.py` | 43 | 0 |
 | `__init__.py` | 0 | -- |

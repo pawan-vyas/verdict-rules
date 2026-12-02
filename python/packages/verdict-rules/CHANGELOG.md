@@ -24,7 +24,9 @@ Tagged `python-vX.Y.Z`.
   the asynchronous ones, with no event loop. A synchronous rule is also a
   `Rule`, so it fits every existing composite and engine, and calling its
   `evaluate` never raises. Under pyright strict an asynchronous rule in a
-  synchronous position does not type-check; a coroutine returned by a
+  synchronous position does not type-check, and without a checker the
+  synchronous constructors and `evaluate_sync` members raise `TypeError`
+  before any rule runs; a coroutine returned by a
   predicate is closed and rejected with the existing `TypeError`. Nothing
   existing changed: no signature, no result, no behaviour.
 

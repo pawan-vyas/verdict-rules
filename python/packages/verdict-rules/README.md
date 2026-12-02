@@ -97,7 +97,7 @@ async function.
   the `*_sync` run modes, returning results directly with no event loop
   and the same results the asynchronous rules return. Each is also a
   `Rule`, so it fits any asynchronous composite; an asynchronous rule in a
-  synchronous one is a pyright error.
+  synchronous one is a pyright error, and a `TypeError` at run time.
 - **Zero runtime dependencies.**
 
 ## Where to go next

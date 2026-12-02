@@ -220,6 +220,25 @@ def _leaf_result(rule_name: str, outcome: object) -> RuleResult:
     )
 
 
+def _require_sync_rules(rules: Sequence[Rule[TContext]], owner: str) -> None:
+    """Guard the synchronous members against a caller with no type checker.
+
+    Every rule in ``rules`` must have a callable ``evaluate_sync``. Raises
+    before any rule runs, so an asynchronous rule placed in a synchronous
+    composite, evaluator member or engine is reported at construction or at
+    the call, never midway through a tree.
+
+    Raises:
+        TypeError: A rule has no callable ``evaluate_sync``.
+    """
+    for rule in rules:
+        if not callable(getattr(rule, "evaluate_sync", None)):
+            raise TypeError(
+                f"{owner}: accepts only synchronous rules (a SyncRule with an evaluate_sync method); "
+                f"{rule.name!r} has no evaluate_sync"
+            )
+
+
 StepDecider: TypeAlias = Callable[[RuleResult, Sequence[RuleResult], int], bool | None]
 """Signature for the decision a :class:`SequentialEvaluator` delegates to:
 given the latest sub-result, every sub-result gathered so far (including the
@@ -293,7 +312,12 @@ class SequentialEvaluator(Generic[TContext]):
         Returns:
             The result :meth:`evaluate` returns for the same rules and
             context.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``; raised
+                before any rule runs.
         """
+        _require_sync_rules(rules, "SequentialEvaluator.evaluate_sync")
         return _evaluate_steps_sync(
             self._decider, self._vacuous_result, _generic_result, name, rules, context
         )
@@ -455,7 +479,12 @@ class ShortCircuitEvaluator(Generic[TContext]):
         Returns:
             The result :meth:`evaluate` returns for the same rules and
             context.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``; raised
+                before any rule runs.
         """
+        _require_sync_rules(rules, "ShortCircuitEvaluator.evaluate_sync")
         return _evaluate_steps_sync(
             self._decider, not self._stop_on, self._result, name, rules, context
         )

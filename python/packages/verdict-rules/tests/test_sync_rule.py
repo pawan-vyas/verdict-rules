@@ -369,6 +369,82 @@ class TestEvaluateSync:
         assert sync_log == async_log
 
 
+class TestRunTimeGuard:
+    """Without a type checker, an asynchronous rule in a synchronous position
+    raises TypeError before any rule runs."""
+
+    @staticmethod
+    def _async_rule() -> Any:
+        return FunctionRule("async", _async_true)
+
+    def test_every_composite_and_the_engine_refuse_it_at_construction(self) -> None:
+        cases = [
+            (lambda: SyncAndRule("all", [_counting("a", True, []), self._async_rule()]), "SyncAndRule 'all'"),
+            (lambda: SyncOrRule("any", [self._async_rule()]), "SyncOrRule 'any'"),
+            (lambda: SyncNotRule("not", self._async_rule()), "SyncNotRule 'not'"),
+            (lambda: SyncRulesEngine([self._async_rule()]), "SyncRulesEngine"),
+        ]
+        for build, owner in cases:
+            with pytest.raises(TypeError) as caught:
+                build()
+            assert str(caught.value) == (
+                f"{owner}: accepts only synchronous rules (a SyncRule with an evaluate_sync method); "
+                "'async' has no evaluate_sync"
+            )
+
+    def test_both_evaluators_refuse_it_before_any_rule_runs(self) -> None:
+        log: list[str] = []
+        rules = [_counting("a", True, log), self._async_rule()]
+        cases = [
+            (lambda: ShortCircuitEvaluator[Any](False).evaluate_sync("x", rules, 0), "ShortCircuitEvaluator.evaluate_sync"),
+            (lambda: SequentialEvaluator[Any](_two_passes, vacuous_result=False).evaluate_sync("x", rules, 0), "SequentialEvaluator.evaluate_sync"),
+        ]
+        for call, owner in cases:
+            with pytest.raises(TypeError) as caught:
+                call()
+            assert str(caught.value) == (
+                f"{owner}: accepts only synchronous rules (a SyncRule with an evaluate_sync method); "
+                "'async' has no evaluate_sync"
+            )
+        assert log == []
+
+    def test_the_engine_refuses_it_before_any_run_mode_can_reach_it(self) -> None:
+        log: list[str] = []
+
+        with pytest.raises(TypeError, match="^SyncRulesEngine: accepts only synchronous rules"):
+            SyncRulesEngine([_counting("a", True, log, "g"), self._async_rule()])
+        assert log == []
+
+    def test_a_valid_synchronous_tree_passes_every_guarded_entry(self) -> None:
+        log: list[str] = []
+        leaf = _counting("a", True, log, "g")
+
+        assert SyncAndRule("all", [leaf]).evaluate_sync(0).passed is True
+        assert SyncOrRule("any", [leaf]).evaluate_sync(0).passed is True
+        assert SyncNotRule("not", leaf).evaluate_sync(0).passed is False
+        assert ShortCircuitEvaluator[Any](False).evaluate_sync("x", [leaf], 0).passed is True
+        assert SequentialEvaluator[Any](_two_passes, vacuous_result=True).evaluate_sync("x", [leaf], 0).passed is True
+        engine = SyncRulesEngine([leaf])
+        assert engine.run_all_sync(0).passed is True
+        assert engine.run_named_sync("a", 0).passed is True
+        assert engine.try_run_named_sync("a", 0) is not None
+        assert engine.run_group_sync("g", 0).passed is True
+        assert engine.try_run_group_sync("g", 0) is not None
+        assert log == ["a"] * 10
+
+    def test_an_attribute_that_is_not_callable_is_refused_too(self) -> None:
+        class NotCallable:
+            name = "odd"
+            group = None
+            evaluate_sync = "not a method"
+
+        with pytest.raises(TypeError, match="'odd' has no evaluate_sync"):
+            SyncAndRule("all", [NotCallable()])  # type: ignore[list-item]
+
+    def test_a_plain_object_with_evaluate_sync_is_accepted(self) -> None:
+        assert SyncAndRule("all", [_SyncAtLeastTwo([_counting("a", True, []), _counting("b", True, [])])]).evaluate_sync(0).passed
+
+
 class TestAsyncFormReadsTheContext:
     @pytest.mark.parametrize("age", [10, 30])
     async def test_every_composites_async_form_evaluates_the_given_context(self, age: int) -> None:

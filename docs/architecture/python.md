@@ -254,10 +254,11 @@ classDiagram
   `AndRule` keeps its `list[Rule[T]]` parameter, so a variable already
   annotated `list[SyncRule[T]]` passed to it needs a `list[Rule[T]]`
   annotation under pyright; a literal list does not.
-- **No run-time guard.** Python's checker is optional, as JavaScript's is
-  absent, but the synchronous composites do not inspect their sub-rules:
-  without a checker, an asynchronous rule in a synchronous tree raises
-  `AttributeError` from `evaluate_sync` when evaluation reaches it.
+- **A run-time guard for a caller without a checker.** Each synchronous
+  composite's constructor, each evaluator's `evaluate_sync` and
+  `SyncRulesEngine`'s constructor raise `TypeError` when a rule has no
+  callable `evaluate_sync`, before any rule runs — the same guard, and the
+  same message, as JavaScript's.
 - **A coroutine returned by a predicate** (an `async def` passed by
   mistake) is closed, then rejected with the existing `TypeError` and
   message, so no "coroutine was never awaited" warning follows.

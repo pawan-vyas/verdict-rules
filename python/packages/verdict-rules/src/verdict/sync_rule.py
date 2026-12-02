@@ -12,7 +12,8 @@ short-circuit and vacuous result as its asynchronous sibling.
 Every synchronous rule is also a rule, so it sits inside any asynchronous
 composite or engine unchanged. The reverse is a type error: the synchronous
 composites, evaluator members and engine accept only ``SyncRule``, which a
-type checker such as pyright enforces.
+type checker such as pyright enforces. Without a checker they raise
+``TypeError`` at construction or at the call, before any rule runs.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import Callable, Generic, Protocol, Sequence, TypeAlias, runtime_che
 
 from verdict.engine import _RuleIndex
 from verdict.result import RuleResult, RunResult
-from verdict.rule import PredicateOutcome, Rule, ShortCircuitEvaluator, TContext, _leaf_result
+from verdict.rule import PredicateOutcome, Rule, ShortCircuitEvaluator, TContext, _leaf_result, _require_sync_rules
 
 SyncRulePredicate: TypeAlias = Callable[[TContext], PredicateOutcome]
 """A plain predicate a :class:`SyncFunctionRule` wraps: inspects ``context``
@@ -149,7 +150,11 @@ class SyncAndRule(Generic[TContext]):
             rules: Sub-rules evaluated in order until one fails (or all
                 pass). An empty sequence vacuously passes.
             group: Optional group label, see :class:`~verdict.rule.Rule`.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``.
         """
+        _require_sync_rules(rules, f"SyncAndRule {name!r}")
         self.name = name
         self.group = group
         self._rules: tuple[SyncRule[TContext], ...] = tuple(rules)
@@ -215,7 +220,11 @@ class SyncOrRule(Generic[TContext]):
             rules: Sub-rules evaluated in order until one passes (or all
                 fail). An empty sequence vacuously fails.
             group: Optional group label, see :class:`~verdict.rule.Rule`.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``.
         """
+        _require_sync_rules(rules, f"SyncOrRule {name!r}")
         self.name = name
         self.group = group
         self._rules: tuple[SyncRule[TContext], ...] = tuple(rules)
@@ -273,7 +282,11 @@ class SyncNotRule(Generic[TContext]):
             name: Unique identifier for this composite rule.
             rule: The rule whose outcome is inverted.
             group: Optional group label, see :class:`~verdict.rule.Rule`.
+
+        Raises:
+            TypeError: ``rule`` has no ``evaluate_sync``.
         """
+        _require_sync_rules((rule,), f"SyncNotRule {name!r}")
         self.name = name
         self.group = group
         self._rule = rule
@@ -336,7 +349,11 @@ class SyncRulesEngine(Generic[TContext]):
         Args:
             rules: Every rule this engine can run. A duplicate name shadows
                 the earlier one in :meth:`run_named_sync`'s lookup.
+
+        Raises:
+            TypeError: A rule in ``rules`` has no ``evaluate_sync``.
         """
+        _require_sync_rules(rules, "SyncRulesEngine")
         self._index: _RuleIndex[SyncRule[TContext]] = _RuleIndex(rules)
 
     def run_all_sync(self, context: TContext) -> RunResult:

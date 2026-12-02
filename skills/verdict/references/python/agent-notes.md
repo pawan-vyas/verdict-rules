@@ -148,8 +148,8 @@ verdict = eligible.evaluate_sync({"age": 21})   # a RuleResult, no event loop
 Every `Sync*` rule is also a `Rule`: it fits an `AndRule` beside
 `FunctionRule`s, and `await rule.evaluate(ctx)` returns what
 `evaluate_sync` returns. A `FunctionRule` in a `SyncAndRule` is a pyright
-error (no `evaluate_sync`); without a checker it raises `AttributeError`
-when reached. An `async def` passed to `SyncFunctionRule` is rejected with
+error (no `evaluate_sync`); without a checker the constructor (or the
+evaluator's `evaluate_sync`) raises `TypeError` before any rule runs. An `async def` passed to `SyncFunctionRule` is rejected with
 the predicate-shape `TypeError`.
 
 Your own synchronous rule: `name`, `group`, `def evaluate_sync(self,

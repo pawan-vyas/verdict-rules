@@ -13,13 +13,13 @@ cd python/packages/verdict-rules
 uv run pytest --cov=verdict --cov-report=term-missing
 ```
 
-357 tests, 100% line coverage of all five modules (`rule.py`,
+363 tests, 100% line coverage of all five modules (`rule.py`,
 `sync_rule.py`, `engine.py`, `result.py`, `__init__.py`), under a second.
 Line coverage does not prove the contracts in [`README.md`](README.md)
 are enforced — a test can execute every line and assert the wrong
 thing — so the survivor list in
 [`../maintenance/mutation-survivors-python.md`](../maintenance/mutation-survivors-python.md)
-is the stronger measure: 462/462 mutants killed.
+is the stronger measure: 505/505 mutants killed.
 
 The suite also runs pyright (a dev dependency, `pyright[nodejs]`, which
 bundles its own Node.js) in strict mode over
@@ -36,7 +36,7 @@ family must reject are checked on every run.
 | `test_generics.py` | 17 | `TContext`'s Python-specific mechanics (erasure, subscription) |
 | `test_immutability.py` | 11 | Copy-on-construct for rules, results, and the engine |
 | `test_python_idioms.py` | 1 | Implicit truthiness against the result types |
-| `test_sync_rule.py` | 190 | The synchronous family in both forms, `SyncRulesEngine`, and a differential suite against `FunctionRule` over all 128 leaf combinations |
+| `test_sync_rule.py` | 196 | The synchronous family in both forms, the run-time `TypeError` guard at every entry, `SyncRulesEngine`, and a differential suite against `FunctionRule` over all 128 leaf combinations |
 | `test_sync_rule_typecheck.py` | 1 | Runs pyright in strict mode over `typecheck/sync_rule_samples.py`: every rejected shape is still rejected, every accepted one still type-checks |
 
 **`test_rule.py` and `test_engine.py` are the portable contract suite —
