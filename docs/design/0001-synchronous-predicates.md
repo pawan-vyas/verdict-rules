@@ -1,8 +1,7 @@
 <!-- Title: Design 0001: Synchronous Rules -->
 # 0001 — Synchronous rules
 
-> **Status: Proposed (2026-12-02); the shape is decided, open questions
-> below.** A public synchronous evaluation for rule trees whose every
+> **Status: Accepted (maintainer, 2026-12-02).** A public synchronous evaluation for rule trees whose every
 > rule is synchronous, enforced by the type system, added beside the
 > asynchronous contract without changing it, released as 0.4.2 in all
 > four languages with the skill. Raised by a consuming state engine
@@ -134,7 +133,7 @@ The dictionary-context twins follow the existing pattern (a
 non-generic type wrapping the generic one): `ISyncRule :
 ISyncRule<IReadOnlyDictionary<string, object?>>, IRule`,
 `SyncRulePredicate`, `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`,
-`SyncNotRule` (open question 1). Each new type is its own file
+`SyncNotRule` (decided below). Each new type is its own file
 (`ISyncRuleT.cs`, `SyncFunctionRuleT.cs`, …), as every existing type is.
 
 #### TypeScript
@@ -438,29 +437,12 @@ changed.
 - C#'s dictionary-context rule family gains its synchronous twins in 0.4.2 too.
 - `RulesEngine` gains a synchronous run in 0.4.2 (not later).
 - No `bool` shorthand constructor for `SyncFunctionRule`: one way to write a predicate, and `PredicateOutcome` carries the detail.
+- `RulesEngine`'s synchronous run is a sibling type, `SyncRulesEngine<TContext>`, over synchronous rules only, with the
+  synchronous run modes only (all, named and group, strict and non-raising): `RunAll`/`RunNamed`/`TryRunNamed`/`RunGroup`/
+  `TryRunGroup` in C#, `runAllSync`/... in TypeScript and Dart, `run_all_sync`/... in Python. The same rules fit `RulesEngine`
+  for an asynchronous run. In C# it has a dictionary-context twin, `SyncRulesEngine`.
+- Python gets the same run-time guard as JavaScript: each synchronous composite's constructor, each evaluator's
+  `evaluate_sync` and `SyncRulesEngine`'s constructor raise `TypeError` before any rule runs when a rule has no callable
+  `evaluate_sync`, with the same message.
 - Names as proposed: a `Sync` prefix on the new types; `Evaluate` in C# (its async form is `EvaluateAsync`), `evaluateSync` in
   TypeScript and Dart, `evaluate_sync` in Python.
-
-## Open questions for the maintainer
-
-1. **C#: ship the dictionary-context twins (`ISyncRule`,
-   `SyncFunctionRule`, `SyncAndRule`, … over
-   `IReadOnlyDictionary<string, object?>`) in 0.4.2?** Without them a
-   synchronous rule over a dictionary context cannot go into the
-   non-generic `AndRule` or `RulesEngine`, which take `IRule`.
-   Recommendation: yes, following the existing generic and non-generic
-   pairs; each twin is a thin wrapper.
-2. **`RulesEngine`: a synchronous run (all, named, group over
-   synchronous rules) now or later?** Recommendation: later,
-   additively; the known consumer composes rules and evaluators
-   directly, and synchronous rules already run inside the existing
-   engine's asynchronous runs.
-3. **A `bool` shorthand for `SyncFunctionRule` (`Func<TContext, bool>`,
-   `(context) => boolean`)?** It saves one `PredicateOutcome` per leaf
-   but gives the synchronous leaf a shape the asynchronous one lacks.
-   Recommendation: no; one predicate shape for both families.
-4. **The names: a `Sync` prefix on types (`SyncAndRule`) and
-   `Evaluate` / `evaluateSync` / `evaluate_sync` on members?**
-   Recommendation: yes; each follows its platform's convention for a
-   synchronous twin, and the prefix groups the family in completion
-   lists.
