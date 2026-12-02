@@ -16,6 +16,8 @@ import { AndRule, FunctionRule, OrRule } from "verdict-rules";
 import {
   AtLeastNRule,
   buildGraduationCheck,
+  buildGraduationCheckSync,
+  ruleForSubjectSync,
   contextFromObject,
   curriculumFromObject,
   loadCurriculum,
@@ -403,6 +405,64 @@ describe("vacuous-truth edge cases", () => {
       }
     });
   }
+});
+
+describe("the synchronous build matches the fixture", () => {
+  // The shared fixture a second time, through the synchronous build: every
+  // verdict the fixture states holds, and every result -- the composite,
+  // every run mode, every lookup -- equals the asynchronous build's, field by
+  // field. The asynchronous build is pinned to every fixture field above, so
+  // equality pins the synchronous one to the same values.
+
+  const shape = (r) =>
+    `${r.ruleName}:${r.passed}:${r.detail}:[${r.decidedByIndices}](${r.subResults.map(shape).join(";")})`;
+  const runShape = (run) => `${run.passed}|${run.results.map(shape).join("|")}`;
+
+  async function assertSame(policies, minimum, student, label) {
+    const { engine, graduates } = buildGraduationCheck(policies, minimum);
+    const sync = buildGraduationCheckSync(policies, minimum);
+
+    assert.equal(shape(sync.graduates.evaluateSync(student)), shape(await graduates.evaluate(student)), label);
+    assert.equal(shape(await sync.graduates.evaluate(student)), shape(await graduates.evaluate(student)), label);
+    assert.equal(runShape(sync.engine.runAllSync(student)), runShape(await engine.runAll(student)), label);
+    assert.deepEqual(sync.engine.ruleNames, engine.ruleNames, label);
+    assert.deepEqual(sync.engine.groupNames, engine.groupNames, label);
+    for (const group of engine.groupNames) {
+      assert.equal(runShape(sync.engine.runGroupSync(group, student)), runShape(await engine.runGroup(group, student)), label);
+    }
+    for (const name of engine.ruleNames) {
+      assert.equal(shape(sync.engine.runNamedSync(name, student)), shape(await engine.runNamed(name, student)), label);
+    }
+    assert.equal(sync.engine.tryRunGroupSync("no_such_group", student), undefined);
+    assert.equal(sync.engine.tryRunNamedSync("NO_SUCH_RULE", student), undefined);
+    assert.throws(() => sync.engine.runGroupSync("no_such_group", student));
+    assert.throws(() => sync.engine.runNamedSync("NO_SUCH_RULE", student));
+  }
+
+  for (const [studentId, context] of Object.entries(STUDENTS)) {
+    it(`${studentId}`, async () => {
+      const result = buildGraduationCheckSync(POLICIES, ELECTIVE_MINIMUM).graduates.evaluateSync(context);
+
+      assert.equal(result.passed, context.expected.passed, studentId);
+      assert.equal(result.subResults.length, context.expected.rules_evaluated, studentId);
+      assert.deepEqual(result.leaves.map((l) => l.ruleName), context.expected.leaves, studentId);
+      await assertSame(POLICIES, ELECTIVE_MINIMUM, context, studentId);
+    });
+  }
+
+  for (const [caseName, testCase] of Object.entries(EDGE_CASES)) {
+    it(`edge case ${caseName}`, async () => {
+      const { policies, electiveMinimum } = curriculumFromObject(testCase.curriculum);
+      const student = contextFromObject(testCase.student);
+
+      assert.equal(buildGraduationCheckSync(policies, electiveMinimum).graduates.evaluateSync(student).passed, testCase.expected.passed);
+      await assertSame(policies, electiveMinimum, student, caseName);
+    });
+  }
+
+  it("throws for an unknown subject type", () => {
+    assert.throws(() => ruleForSubjectSync({ ...policy("MATH101"), subjectType: "portfolio" }), /unknown subjectType/);
+  });
 });
 
 describe("build once, apply many times", () => {

@@ -8,19 +8,20 @@
 > the run itself is
 > [`../../scripts/run_mutation_js.sh`](../../scripts/run_mutation_js.sh).
 
-## Score: 250/252 detected (99.2%), two equivalent mutants, zero real gaps
+## Score: 367/368 detected (99.7%), one equivalent mutant, zero real gaps
 
 [StrykerJS](https://stryker-mutator.io/docs/stryker-js/guides/nodejs/) against
 [`js/packages/verdict-rules/src/`](../../js/packages/verdict-rules/src/),
-through the 162-test suite, consuming `node --test`'s own TAP output. Of the
-250 detected, 248 are killed by a failing test and 2 by a timeout.
+through the 217-test suite, consuming `node --test`'s own TAP output. Of the
+367 detected, 365 are killed by a failing test and 2 by a timeout.
 
 | Module | Score | Survivors |
 | :-- | --: | --: |
 | `result.ts` | 100.0% | 0 |
 | `errors.ts` | 100.0% | 0 |
-| `engine.ts` | 98.3% | 1 (equivalent) |
-| `rule.ts` | 99.2% | 1 (equivalent) |
+| `engine.ts` | 100.0% | 0 |
+| `sync-rule.ts` | 100.0% | 0 |
+| `rule.ts` | 99.4% | 1 (equivalent) |
 
 Every survivor is provably equivalent, and each has a proof below rather
 than only an absence of failures.
@@ -44,22 +45,18 @@ takes `SequentialEvaluator`'s generic `decidedByIndices` instead of building
 its own, this mutant becomes distinguishable and needs a test.** C#'s run
 carries the identical mutant with the identical proof.
 
-## Equivalent: the unreachable half of a defensive group guard
+## No longer present: the unreachable half of a defensive group guard
 
-`engine.ts`, `ConditionalExpression` -- in
-`if (rules === undefined || rules.length === 0) return undefined;`, the
-second clause is replaced with `false`.
+Earlier runs listed `rules.length === 0` in the engine's group lookup as an
+equivalent survivor. The guard is gone: both engines now read groups
+through one shared `RuleIndex`, whose buckets are created holding a rule,
+so the lookup checks only for an absent group.
 
-`#byGroup` entries are only ever created as `set(rule.group, [rule])`, with
-one rule already in them, and only ever grown by `push`. A stored empty
-array is unconstructible, so `rules.length === 0` is unreachable and
-deleting it changes nothing. The first clause does all the real work: an
-absent group yields `undefined`, and removing *that* clause is caught.
-
-Kept rather than deleted, deliberately: the degenerate case stays explicit
-at the guard rather than relying on a reader reconstructing the
-index-construction argument above. That makes it dead code with a purpose,
-which is why it is listed here instead of removed.
+The first run with the synchronous family also surfaced one real gap,
+closed since: `evaluateStepsSync`'s post-exhaustion decider call read
+`soFar[soFar.length + 1]` without failing a test, because no test had a
+decider that read the final call's arguments. `sync-rule.test.js` now
+pins that call's arguments and a verdict reached only on it.
 
 ## What a previous run missed, and what fixed it
 

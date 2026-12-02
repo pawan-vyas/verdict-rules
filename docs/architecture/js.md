@@ -212,6 +212,82 @@ a composite's own `data` (a `readonly RuleResult[]` of sub-results, each
 possibly carrying an unrelated domain object in its own `data`) already
 contradicts.
 
+## Synchronous rules, concretely
+
+The synchronous family (see [`README.md`](README.md)'s "Synchronous
+rules") lives in its own module, `sync-rule.ts`, and uses the `Sync`
+suffix Node's own APIs use (`readFileSync`):
+
+```mermaid
+classDiagram
+    class Rule~TContext~ {
+        <<Interface>>
+        +evaluate(context: TContext)* Promise~RuleResult~
+    }
+    class SyncRule~TContext~ {
+        <<Interface>>
+        +evaluateSync(context: TContext)* RuleResult
+    }
+    class SyncFunctionRule~TContext~ {
+        -predicate: SyncRulePredicate~TContext~
+        +evaluateSync(context: TContext) RuleResult
+    }
+    class SyncAndRule~TContext~ {
+        +VACUOUS_RESULT = true
+        +evaluateSync(context: TContext) RuleResult
+    }
+    class SyncOrRule~TContext~ {
+        +VACUOUS_RESULT = false
+        +evaluateSync(context: TContext) RuleResult
+    }
+    class SyncNotRule~TContext~ {
+        +evaluateSync(context: TContext) RuleResult
+    }
+    class ShortCircuitEvaluator {
+        +evaluate(name, rules, context) Promise~RuleResult~
+        +evaluateSync(name, rules: readonly SyncRule[], context) RuleResult
+    }
+    class SyncRulesEngine~TContext~ {
+        +runAllSync(context: TContext) RunResult
+        +runNamedSync(name, context) RuleResult
+        +tryRunNamedSync(name, context) RuleResult|undefined
+        +runGroupSync(group, context) RunResult
+        +tryRunGroupSync(group, context) RunResult|undefined
+    }
+
+    Rule <|-- SyncRule
+    SyncRule <|.. SyncFunctionRule
+    SyncRule <|.. SyncAndRule
+    SyncRule <|.. SyncOrRule
+    SyncRule <|.. SyncNotRule
+    SyncAndRule o-- SyncRule : sub-rules
+    SyncOrRule o-- SyncRule : sub-rules
+    SyncNotRule o-- SyncRule : the one negated rule
+    SyncAndRule ..> ShortCircuitEvaluator : evaluateSync
+    SyncOrRule ..> ShortCircuitEvaluator : evaluateSync
+    SyncRulesEngine o-- SyncRule : holds
+```
+
+- **`SyncRule<T>` is a structural interface extending `Rule<T>`**, so a
+  plain object with `name`, `evaluate` and `evaluateSync` is one. A
+  `FunctionRule` has no `evaluateSync`, so it does not type-check as a
+  `SyncRule`; `test-types/sync-rule.ts` pins every rejected shape with
+  `@ts-expect-error`, checked by `npm run typecheck`.
+- **A JavaScript caller has no checker**, so each synchronous composite's
+  constructor, each evaluator's `evaluateSync` and `SyncRulesEngine`'s
+  constructor throw a `TypeError` when a rule has no `evaluateSync`
+  function — before any rule runs, a guard of the same kind as the
+  predicate-shape check, not a pending check.
+- **A predicate that returns a promise** fails the existing
+  `assertPredicateOutcome` check with its existing message, because a
+  promise has no boolean `passed`.
+- **`evaluate` is `async` and returns `evaluateSync`'s result**, so a
+  throw becomes a rejected promise, never a throw at the call.
+- **One decider, one builder.** `rule.ts` keeps one decider and one
+  result builder per evaluator; `evaluateSteps` and `evaluateStepsSync`
+  are the two loops that drive them. `RulesEngine` and `SyncRulesEngine`
+  share one internal `RuleIndex`.
+
 ## Execution model, concretely
 
 `AndRule`/`OrRule` evaluate their sub-rules with a plain `for…of` loop
@@ -229,12 +305,12 @@ The decision tree for which of these to reach for, and why, is in
 [`README.md`](README.md#three-ways-to-run-rules-and-when-each-is-the-right-one)
 — the same shape for every language. This SDK's own method names:
 
-| Mode | JS/TS method |
-| --- | --- |
-| A composite's own evaluate | `AndRule`/`OrRule`.`evaluate()` |
-| Run everything the engine holds | `RulesEngine.runAll()` |
-| Look up one rule — strict / non-throwing | `runNamed()` / `tryRunNamed()` |
-| Look up one named group — strict / non-throwing | `runGroup()` / `tryRunGroup()` |
+| Mode | JS/TS method | Synchronous sibling |
+| --- | --- | --- |
+| A composite's own evaluate | `AndRule`/`OrRule`.`evaluate()` | `SyncAndRule`/`SyncOrRule`.`evaluateSync()` |
+| Run everything the engine holds | `RulesEngine.runAll()` | `SyncRulesEngine.runAllSync()` |
+| Look up one rule — strict / non-throwing | `runNamed()` / `tryRunNamed()` | `runNamedSync()` / `tryRunNamedSync()` |
+| Look up one named group — strict / non-throwing | `runGroup()` / `tryRunGroup()` | `runGroupSync()` / `tryRunGroupSync()` |
 
 ## Extensibility, concretely
 

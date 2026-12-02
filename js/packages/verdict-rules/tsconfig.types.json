@@ -1,0 +1,11 @@
+{
+  // Type-level tests under test-types/: checked by `npm run typecheck`,
+  // never emitted or run. A `@ts-expect-error` that no longer fails makes tsc
+  // report it as unused, so a shape the API must reject stays rejected.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": ["src/**/*.ts", "test-types/**/*.ts"]
+}

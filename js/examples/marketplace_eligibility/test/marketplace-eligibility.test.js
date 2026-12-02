@@ -18,8 +18,11 @@ import { FunctionRule, RulesEngine } from "verdict-rules";
 
 import {
   buildBuyerCheck,
+  buildBuyerCheckSync,
   buildComplianceCatalog,
+  buildComplianceCatalogSync,
   buildSellerCheck,
+  buildSellerCheckSync,
   buyerContext,
   loadBuyers,
   loadComplianceEvents,
@@ -156,4 +159,48 @@ it("data files actually loaded", () => {
   assert.deepEqual(new Set(Object.keys(SELLERS)), new Set(Object.keys(rawSellers)));
   assert.deepEqual(new Set(Object.keys(BUYERS)), new Set(Object.keys(rawBuyers)));
   assert.deepEqual(new Set(Object.keys(EVENTS)), new Set(Object.keys(rawEvents)));
+});
+
+describe("the synchronous build matches the fixture", () => {
+  // The shared fixture a second time, through the synchronous build: every
+  // expectation holds, and every result equals the asynchronous build's.
+  const shape = (r) => `${r.ruleName}:${r.passed}:${r.detail}:[${r.decidedByIndices}](${r.subResults.map(shape).join(";")})`;
+
+  for (const [sellerId, row] of Object.entries(SELLERS)) {
+    it(`${sellerId}`, async () => {
+      const context = sellerContext(sellerId, row);
+      const sync = buildSellerCheckSync();
+      const async_ = buildSellerCheck();
+
+      assert.equal(sync.sellerVerified.evaluateSync(context).passed, row.expected.seller_verified);
+      assert.equal(sync.listingEligible.evaluateSync(context).passed, row.expected.listing_eligible);
+      assert.equal(shape(sync.listingEligible.evaluateSync(context)), shape(await async_.listingEligible.evaluate(context)));
+      assert.equal(shape(await sync.sellerVerified.evaluate(context)), shape(await async_.sellerVerified.evaluate(context)));
+    });
+  }
+
+  for (const [buyerId, row] of Object.entries(BUYERS)) {
+    it(`${buyerId}`, async () => {
+      const context = buyerContext(buyerId, row);
+      const sync = buildBuyerCheckSync();
+      const async_ = buildBuyerCheck();
+
+      assert.equal(sync.buyerVerified.evaluateSync(context).passed, row.expected.buyer_verified);
+      assert.equal(sync.purchaseEligible.evaluateSync(context).passed, row.expected.purchase_eligible);
+      assert.equal(shape(sync.purchaseEligible.evaluateSync(context)), shape(await async_.purchaseEligible.evaluate(context)));
+    });
+  }
+
+  for (const [eventId, row] of Object.entries(EVENTS)) {
+    it(`${eventId}`, async () => {
+      const catalog = buildComplianceCatalogSync();
+      const async_ = buildComplianceCatalog();
+
+      assert.deepEqual(catalog.ruleNames, async_.ruleNames);
+      for (const flag of catalog.ruleNames) {
+        assert.equal(catalog.runNamedSync(flag, row).passed, row.expected[flag], `${eventId}/${flag}`);
+        assert.equal(shape(catalog.runNamedSync(flag, row)), shape(await async_.runNamed(flag, row)));
+      }
+    });
+  }
 });

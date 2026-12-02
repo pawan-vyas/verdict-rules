@@ -173,6 +173,14 @@ one everybody thinks of first.
   `RuleResult.subResults` instead, in evaluation order, never padded; `leaves`/
   `failingLeaves` flatten the whole tree for you when you just want the
   reason, not the shape.
+- **A synchronous family for checks that never wait.** `SyncFunctionRule`
+  wraps a predicate that returns a `PredicateOutcome` directly;
+  `SyncAndRule`/`SyncOrRule`/`SyncNotRule` and `SyncRulesEngine` evaluate
+  with `evaluateSync()` and the `run*Sync` modes, returning results with
+  no promise and the same results the asynchronous rules return. Each is
+  also a `Rule`, so it fits any asynchronous composite; an asynchronous
+  rule in a synchronous one does not type-check, and throws a `TypeError`
+  from plain JavaScript.
 - **Zero runtime dependencies.**
 
 ## Where to go next

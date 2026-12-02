@@ -9,6 +9,25 @@ Tagged `js-vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- **A synchronous rule family, for checks that never wait.**
+  `SyncRulePredicate<T>` (`(context: T) => PredicateOutcome`),
+  `SyncRule<T> extends Rule<T>` with `evaluateSync(context): RuleResult`,
+  and `SyncFunctionRule`, `SyncAndRule`, `SyncOrRule`, `SyncNotRule` and
+  `SyncRulesEngine` (`runAllSync`, `runNamedSync`, `tryRunNamedSync`,
+  `runGroupSync`, `tryRunGroupSync`). `SequentialEvaluator` and
+  `ShortCircuitEvaluator` gain `evaluateSync(name, rules, context)`. The
+  synchronous forms return the same results, order, short-circuit, vacuous
+  results and errors as the asynchronous ones. A synchronous rule is also a
+  `Rule`, so it fits every existing composite and engine, and its `evaluate`
+  never throws at the call. An asynchronous rule in a synchronous position
+  does not type-check, and from plain JavaScript the synchronous
+  constructors and `evaluateSync` members throw a `TypeError` before any
+  rule runs; a predicate returning a promise fails the existing
+  `PredicateOutcome` check. Nothing existing changed: no signature, no
+  result, no behaviour.
+
 ## [0.4.1] - 2026-12-02
 
 - **Less work per evaluation, with the public API and every result

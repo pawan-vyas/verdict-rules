@@ -1,4 +1,5 @@
 import { RuleResult } from "./result.js";
+import type { SyncRule } from "./sync-rule.js";
 
 /**
  * The contract every rule satisfies.
@@ -124,7 +125,7 @@ export type RulePredicate<TContext> = (context: TContext) => Promise<PredicateOu
  * explicitly by checking for `ruleName`, the one field a `RuleResult` always
  * carries and a `PredicateOutcome` never does.
  */
-function assertPredicateOutcome(outcome: unknown, ruleName: string): PredicateOutcome {
+export function assertPredicateOutcome(outcome: unknown, ruleName: string): PredicateOutcome {
   if (
     typeof outcome !== "object" ||
     outcome === null ||
@@ -137,6 +138,25 @@ function assertPredicateOutcome(outcome: unknown, ruleName: string): PredicateOu
     );
   }
   return outcome as PredicateOutcome;
+}
+
+/**
+ * Guards the synchronous members against a caller with no type checker:
+ * every rule in `rules` must carry an `evaluateSync` function. Throws before
+ * any rule runs, so a plain JavaScript caller passing an asynchronous rule
+ * learns at construction or at the call, never midway through a tree.
+ *
+ * Internal: exported for `sync-rule.ts`, not from the package entry point.
+ */
+export function assertSyncRules<TContext>(rules: readonly Rule<TContext>[], owner: string): void {
+  for (const rule of rules) {
+    if (typeof (rule as Partial<SyncRule<TContext>>).evaluateSync !== "function") {
+      throw new TypeError(
+        `${owner}: accepts only synchronous rules (a SyncRule with an evaluateSync method); ` +
+          `"${rule.name}" has no evaluateSync`,
+      );
+    }
+  }
 }
 
 /**
@@ -235,6 +255,23 @@ export class SequentialEvaluator {
   ): Promise<RuleResult> {
     return evaluateSteps(this.#decider, this.#vacuousResult, genericResult, name, rules, context);
   }
+
+  /**
+   * The synchronous form of {@link SequentialEvaluator.evaluate}: the same
+   * result, order, short-circuit and vacuous result, from the same decider
+   * and the same result builder, returned at once. An exception from a
+   * sub-rule propagates from this call.
+   *
+   * @param name - The name the resulting `RuleResult` carries.
+   * @param rules - Synchronous sub-rules evaluated in order until `decider`
+   *   decides, or the list is exhausted.
+   * @throws TypeError - A rule in `rules` has no `evaluateSync` method;
+   *   thrown before any rule runs.
+   */
+  evaluateSync<TContext>(name: string, rules: readonly SyncRule<TContext>[], context: TContext): RuleResult {
+    assertSyncRules(rules, "SequentialEvaluator.evaluateSync");
+    return evaluateStepsSync(this.#decider, this.#vacuousResult, genericResult, name, rules, context);
+  }
 }
 
 /**
@@ -281,6 +318,35 @@ async function evaluateSteps<TContext>(
   }
   // Non-null: `rules.length === 0` already returned above, so the loop
   // ran at least once and `soFar` is never empty here.
+  const lastEvaluated = soFar[soFar.length - 1]!;
+  return build(name, soFar, decider(lastEvaluated, soFar, rules.length) ?? vacuousResult, rules.length);
+}
+
+/**
+ * The synchronous twin of {@link evaluateSteps}: the same loop, the same
+ * decider and the same builder, over synchronous rules, without a promise.
+ */
+function evaluateStepsSync<TContext>(
+  decider: StepDecider,
+  vacuousResult: boolean,
+  build: ResultBuilder,
+  name: string,
+  rules: readonly SyncRule<TContext>[],
+  context: TContext,
+): RuleResult {
+  if (rules.length === 0) {
+    return build(name, [], vacuousResult, 0);
+  }
+
+  const soFar: RuleResult[] = [];
+  for (const rule of rules) {
+    const latest = rule.evaluateSync(context);
+    soFar.push(latest);
+    const early = decider(latest, soFar, rules.length);
+    if (early !== undefined) {
+      return build(name, soFar, early, rules.length);
+    }
+  }
   const lastEvaluated = soFar[soFar.length - 1]!;
   return build(name, soFar, decider(lastEvaluated, soFar, rules.length) ?? vacuousResult, rules.length);
 }
@@ -372,6 +438,19 @@ export class ShortCircuitEvaluator {
     context: TContext,
   ): Promise<RuleResult> {
     return evaluateSteps(this.#decider, !this.#stopOn, this.#build, name, rules, context);
+  }
+
+  /**
+   * The synchronous form of {@link ShortCircuitEvaluator.evaluate}: the same
+   * result, with `decidedBy` recomputed from `stopOn` by the same builder,
+   * returned at once. An exception from a sub-rule propagates from this call.
+   *
+   * @throws TypeError - A rule in `rules` has no `evaluateSync` method;
+   *   thrown before any rule runs.
+   */
+  evaluateSync<TContext>(name: string, rules: readonly SyncRule<TContext>[], context: TContext): RuleResult {
+    assertSyncRules(rules, "ShortCircuitEvaluator.evaluateSync");
+    return evaluateStepsSync(this.#decider, !this.#stopOn, this.#build, name, rules, context);
   }
 }
 

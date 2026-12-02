@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AndRule, FunctionRule, RulesEngine } from "verdict-rules";
+import { AndRule, FunctionRule, RulesEngine, SyncAndRule, SyncFunctionRule, SyncRulesEngine } from "verdict-rules";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Fixture data lives at the repo root, shared by every language's own port of
@@ -154,6 +154,76 @@ export function buildComplianceCatalog() {
     new FunctionRule("high_value_flag", highValueFlag),
     new FunctionRule("blocked_country_flag", blockedCountryFlag),
     new FunctionRule("new_seller_flag", newSellerFlag),
+  ]);
+}
+
+// --- The same checks, synchronously ---------------------------------------
+//
+// Every check above only reads its context, so the example also builds from
+// the synchronous family -- plain predicates, SyncFunctionRule, SyncAndRule
+// and SyncRulesEngine -- evaluated with evaluateSync / run*Sync. The test
+// suite runs the shared fixture through both builds and requires identical
+// results.
+
+/**
+ * The synchronous {@link ProjectingRule}: adapts a synchronous rule to run
+ * inside a synchronous composite over another context. Both forms agree, as
+ * every synchronous rule's must.
+ */
+export class SyncProjectingRule {
+  constructor(inner, project) {
+    this.name = inner.name;
+    this.group = inner.group;
+    this.inner = inner;
+    this.project = project;
+  }
+
+  evaluateSync(context) {
+    return this.inner.evaluateSync(this.project(context));
+  }
+
+  async evaluate(context) {
+    return this.evaluateSync(context);
+  }
+}
+
+const isVerifiedIdentityNow = (context) => ({ passed: context.verified });
+
+/** The synchronous {@link buildSellerCheck}. */
+export function buildSellerCheckSync() {
+  const sellerVerified = new SyncProjectingRule(new SyncFunctionRule("is_verified_identity", isVerifiedIdentityNow), (ctx) => ({
+    verified: ctx.sellerVerified,
+  }));
+  const listingEligible = new SyncAndRule("listing_eligible", [
+    sellerVerified,
+    new SyncFunctionRule("price_floor_met", (c) => ({
+      passed: c.listingPriceCents >= PRICE_FLOOR_CENTS,
+      detail: `${c.listingPriceCents} vs ${PRICE_FLOOR_CENTS}`,
+    })),
+    new SyncFunctionRule("category_allowed", (c) => ({ passed: ALLOWED_CATEGORIES.includes(c.category) })),
+  ]);
+  return { listingEligible, sellerVerified };
+}
+
+/** The synchronous {@link buildBuyerCheck}. */
+export function buildBuyerCheckSync() {
+  const buyerVerified = new SyncProjectingRule(new SyncFunctionRule("is_verified_identity", isVerifiedIdentityNow), (ctx) => ({
+    verified: ctx.buyerVerified,
+  }));
+  const purchaseEligible = new SyncAndRule("purchase_eligible", [
+    buyerVerified,
+    new SyncFunctionRule("sufficient_balance", (c) => ({ passed: c.buyerBalanceCents >= c.purchaseAmountCents })),
+    new SyncFunctionRule("purchase_limit_not_exceeded", (c) => ({ passed: c.purchaseAmountCents <= PURCHASE_LIMIT_CENTS })),
+  ]);
+  return { purchaseEligible, buyerVerified };
+}
+
+/** The synchronous {@link buildComplianceCatalog}. */
+export function buildComplianceCatalogSync() {
+  return new SyncRulesEngine([
+    new SyncFunctionRule("high_value_flag", (c) => ({ passed: c.amount_cents > HIGH_VALUE_THRESHOLD_CENTS })),
+    new SyncFunctionRule("blocked_country_flag", (c) => ({ passed: BLOCKED_COUNTRIES.includes(c.country) })),
+    new SyncFunctionRule("new_seller_flag", (c) => ({ passed: c.seller_age_days < NEW_SELLER_THRESHOLD_DAYS })),
   ]);
 }
 
